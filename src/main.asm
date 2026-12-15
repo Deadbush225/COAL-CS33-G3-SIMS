@@ -1,33 +1,34 @@
 ; ============================================================
 ;            SALES & INVENTORY MANAGEMENT SYSTEM
 ; ============================================================
-
 .MODEL SMALL
 .STACK 100H
 
+; ============================================================
+;  MODULE 1 : DATA, INVENTORY TABLES & BUFFERS
+; ============================================================
 .DATA
-    crlf        DB 0DH,0AH,'$'
-    sep         DB '========================================',0DH,0AH,'$'
-    sep_long    DB '============================================================',0DH,0AH,'$'
+    crlf          DB 0DH,0AH,'$'
+    sep           DB '========================================',0DH,0AH,'$'
+    sep_long      DB '============================================================',0DH,0AH,'$'
+    sep2          DB '----------------------------------------',0DH,0AH,'$'
+    sep2_long     DB '------------------------------------------------------------',0DH,0AH,'$'
 
-    sep2        DB '----------------------------------------',0DH,0AH,'$'
-    sep2_long   DB '------------------------------------------------------------',0DH,0AH,'$'
+    header        DB 0DH,0AH
+                  DB '========================================',0DH,0AH
+                  DB '     8086 SALES & INVENTORY SYSTEM',0DH,0AH
+                  DB '========================================',0DH,0AH,'$'
 
-    header      DB 0DH,0AH
-                DB '========================================',0DH,0AH
-                DB '     8086 SALES & INVENTORY SYSTEM',0DH,0AH
-                DB '========================================',0DH,0AH,'$'
+    menu          DB ' [1] Add New Product Item',0DH,0AH
+                  DB ' [2] Restock / Update Inventory',0DH,0AH
+                  DB ' [3] Process POS Sale Transaction',0DH,0AH
+                  DB ' [4] View Inventory & Low-Stock Alerts',0DH,0AH
+                  DB ' [5] View Daily Sales Summary',0DH,0AH
+                  DB ' [6] Exit Program',0DH,0AH
+                  DB '----------------------------------------',0DH,0AH
+                  DB 'Enter Choice: $'
 
-    menu        DB ' [1] Add New Product Item',0DH,0AH
-                DB ' [2] Restock / Update Inventory',0DH,0AH
-                DB ' [3] Process POS Sale Transaction',0DH,0AH
-                DB ' [4] View Inventory & Low-Stock Alerts',0DH,0AH
-                DB ' [5] View Daily Sales Summary',0DH,0AH
-                DB ' [6] Exit Program',0DH,0AH
-                DB '----------------------------------------',0DH,0AH
-                DB 'Enter Choice: $'
-                
-    choiceErr   DB 'Enter only 1-6. Try Again.',0DH,0AH, '$'
+    choiceErr     DB 'Enter only 1-6. Try Again.',0DH,0AH,'$'
 
     ; Pre-seeded inventory and sales data (10 item slots total)
     ITEM_CODES    DW 1001, 1002, 1003, 1004, 1005, 5 DUP(0)
@@ -44,94 +45,94 @@
     TOTAL_REVENUE DW 4610
     TOTAL_UNITS   DW 47
 
-    ; prompts
-    pCode        DB 0DH,0AH,'Enter Product Code (100-9999): $'
-    pName        DB 0DH,0AH,'Enter Product Name (1-19 characters): $'
-    pPrice       DB 0DH,0AH,'Enter Unit Price (10-5000): $'
-    pNewPrice    DB 0DH,0AH,'Enter New Unit Price (10-5000): $'
-    pStock       DB 0DH,0AH,'Enter Initial Stock (1-100): $'
-    pAddStock    DB 0DH,0AH,'Enter units to add (1 or more; total stock must not exceed 255): $'
-    pQty         DB 0DH,0AH,'Enter Purchase Quantity: $'
-    pCash        DB         'Enter Cash Tendered: $'
-    pItem        DB 0DH,0AH,'Item: $'
-    pCurStock    DB ' | Current Stock: $'
-    pPriceLbl    DB ' | Price: $'
-    pAvail       DB ' | Available: $'
+    ; Prompts
+    pCode         DB 0DH,0AH,'Enter Product Code (100-9999): $'
+    pName         DB 0DH,0AH,'Enter Product Name (1-19 characters): $'
+    pPrice        DB 0DH,0AH,'Enter Unit Price (10-5000): $'
+    pNewPrice     DB 0DH,0AH,'Enter New Unit Price (10-5000): $'
+    pStock        DB 0DH,0AH,'Enter Initial Stock (1-100): $'
+    pAddStock     DB 0DH,0AH,'Enter Additional Stock to add: $'
+    pQty          DB 0DH,0AH,'Enter Purchase Quantity: $'
+    pCash         DB         'Enter Cash Tendered: $'
+    pItem         DB 0DH,0AH,'Item: $'
+    pCurStock     DB ' | Current Stock: $'
+    pPriceLbl     DB ' | Price: $'
+    pAvail        DB ' | Available: $'
 
-    msgOK        DB 0DH,0AH,'[OK] Product added to inventory successfully.',0DH,0AH,'$'
-    msgRestock   DB 0DH,0AH,'[OK] Stock updated. New Stock: $'
-    msgUnits     DB ' units.',0DH,0AH,'$'
-    msgNotFound  DB 0DH,0AH,'[ERR] Product Code not found.',0DH,0AH,'$'
-    msgFull      DB 0DH,0AH,'[ERR] Inventory full (10 items max).',0DH,0AH,'$'
-    msgDup       DB 0DH,0AH,'[ERR] Duplicate Product Code.',0DH,0AH,'$'
-    msgBadCode   DB 0DH,0AH,'[ERR] Invalid Product Code.',0DH,0AH,'$'
-    msgBadNumber DB 0DH,0AH,'[ERR] Enter a whole number using up to 5 digits.',0DH,0AH,'$'
-    msgBadName   DB 0DH,0AH,'[ERR] Name must be 1-19 characters and cannot contain a dollar sign.',0DH,0AH,'$'
-    msgBadAction DB 0DH,0AH,'[ERR] Select 1 to add stock or 2 to change the price.',0DH,0AH,'$'
-    msgBadPrice  DB 0DH,0AH,'[ERR] Invalid Unit Price.',0DH,0AH,'$'
-    msgBadStock  DB 0DH,0AH,'[ERR] Invalid Stock Quantity.',0DH,0AH,'$'
+    ; Status & Error Messages
+    msgOK         DB 0DH,0AH,'[OK] Product added to inventory successfully.',0DH,0AH,'$'
+    msgUnits      DB ' units.',0DH,0AH,'$'
+    msgNotFound   DB 0DH,0AH,'[ERR] Product Code not found.',0DH,0AH,'$'
+    msgFull       DB 0DH,0AH,'[ERR] Inventory full (10 items max).',0DH,0AH,'$'
+    msgDup        DB 0DH,0AH,'[ERR] Duplicate Product Code.',0DH,0AH,'$'
+    msgBadCode    DB 0DH,0AH,'[ERR] Invalid Product Code.',0DH,0AH,'$'
+    msgBadNumber  DB 0DH,0AH,'[ERR] Enter a whole number using up to 5 digits.',0DH,0AH,'$'
+    msgBadName    DB 0DH,0AH,'[ERR] Name must be 1-19 characters and cannot contain a dollar sign.',0DH,0AH,'$'
+    msgBadAction  DB 0DH,0AH,'[ERR] Select 1 to add stock or 2 to change the price.',0DH,0AH,'$'
+    msgBadPrice   DB 0DH,0AH,'[ERR] Invalid Unit Price.',0DH,0AH,'$'
+    msgBadStock   DB 0DH,0AH,'[ERR] Invalid Stock Quantity.',0DH,0AH,'$'
     msgBadRestock DB 0DH,0AH,'[ERR] Added quantity would make total stock exceed 255.',0DH,0AH,'$'
-    msgStockFull DB 0DH,0AH,'[ERR] Stock is already at the 255-unit limit.',0DH,0AH,'$'
-    msgBadQty    DB 0DH,0AH,'[ERR] Invalid quantity.',0DH,0AH,'$'
-    msgNoStock   DB 0DH,0AH,'[ERR] Insufficient stock.',0DH,0AH,'$'
-    msgLowCash   DB 0DH,0AH,'[ERR] Cash less than total due.',0DH,0AH,'$'
-    msgOverflow  DB 0DH,0AH,'[ERR] Arithmetic overflow.',0DH,0AH,'$'
-    msgTxnOK     DB         '[OK] Transaction recorded. Remaining Stock: $'
-    msgNewStock  DB 0DH,0AH,'[OK] Restock successful. New Stock: $'
-    msgAndPrice  DB 0DH,0AH,'[OK] Unit Price updated to: $'
+    msgStockFull  DB 0DH,0AH,'[ERR] Stock is already at the 255-unit limit.',0DH,0AH,'$'
+    msgBadQty     DB 0DH,0AH,'[ERR] Invalid quantity.',0DH,0AH,'$'
+    msgNoStock    DB 0DH,0AH,'[ERR] Insufficient stock.',0DH,0AH,'$'
+    msgLowCash    DB 0DH,0AH,'[ERR] Cash less than total due.',0DH,0AH,'$'
+    msgOverflow   DB 0DH,0AH,'[ERR] Arithmetic overflow.',0DH,0AH,'$'
+    msgTxnOK      DB         '[OK] Transaction recorded. Remaining Stock: $'
+    msgNewStock   DB 0DH,0AH,'[OK] Restock successful. New Stock: $'
+    msgAndPrice   DB 0DH,0AH,'[OK] Unit Price updated to: $'
 
-    ; receipt labels
-    rcptHdr      DB 0DH,0AH,0DH,0AH
-                 DB '----------------------------------------',0DH,0AH
-                 DB '              SALES RECEIPT',0DH,0AH
-                 DB '----------------------------------------',0DH,0AH,'$'
-    lblItem      DB         'Item         : $'
-    lblQty       DB 0DH,0AH,'Quantity     : $'
-    lblSub       DB 0DH,0AH,'Subtotal     : $'
-    lblDisc      DB 0DH,0AH,'Bulk Discount: $'
-    lblDue       DB 0DH,0AH,'TOTAL DUE    : $'
-    lblChange    DB 0DH,0AH,'CHANGE DUE   : $'
-    lblCashOut   DB 0DH,0AH,'Cash         : $'
+    ; Receipt Labels
+    rcptHdr       DB 0DH,0AH,0DH,0AH
+                  DB '----------------------------------------',0DH,0AH
+                  DB '              SALES RECEIPT',0DH,0AH
+                  DB '----------------------------------------',0DH,0AH,'$'
+    lblItem       DB         'Item         : $'
+    lblQty        DB 0DH,0AH,'Quantity     : $'
+    lblSub        DB 0DH,0AH,'Subtotal     : $'
+    lblDisc       DB 0DH,0AH,'Bulk Discount: $'
+    lblDue        DB 0DH,0AH,'TOTAL DUE    : $'
+    lblChange     DB 0DH,0AH,'CHANGE DUE   : $'
 
-    ; inventory / summary headers
-    invHdr       DB 0DH,0AH
-                 DB '============================================================',0DH,0AH
-                 DB '            CURRENT INVENTORY & STOCK STATUS',0DH,0AH
-                 DB '============================================================',0DH,0AH
-                 DB 'CODE   ITEM NAME            PRICE     STOCK    STATUS',0DH,0AH
-                 DB '------------------------------------------------------------',0DH,0AH,'$'
-    lowFlag      DB '[LOW STOCK]$'
-    okFlag       DB 'OK$'
-    sumHdr       DB 0DH,0AH
-                 DB '============================================================',0DH,0AH
-                 DB '                 DAILY SALES SUMMARY REPORT',0DH,0AH
-                 DB '============================================================',0DH,0AH
-                 DB 'CODE   ITEM NAME            UNITS SOLD     NET REVENUE',0DH,0AH
-                 DB '------------------------------------------------------------',0DH,0AH,'$'
-    lblTotItems  DB         'Total Items Sold Today    : $'
-    lblGrand     DB 0DH,0AH,'GRAND TOTAL DAILY REVENUE : $'
+    ; Inventory & Summary Headers
+    invHdr        DB 0DH,0AH
+                  DB '============================================================',0DH,0AH
+                  DB '            CURRENT INVENTORY & STOCK STATUS',0DH,0AH
+                  DB '============================================================',0DH,0AH
+                  DB 'CODE   ITEM NAME            PRICE     STOCK    STATUS',0DH,0AH
+                  DB '------------------------------------------------------------',0DH,0AH,'$'
+    lowFlag       DB '[LOW STOCK]$'
+    okFlag        DB 'OK$'
+    sumHdr        DB 0DH,0AH
+                  DB '============================================================',0DH,0AH
+                  DB '                 DAILY SALES SUMMARY REPORT',0DH,0AH
+                  DB '============================================================',0DH,0AH
+                  DB 'CODE   ITEM NAME            UNITS SOLD     NET REVENUE',0DH,0AH
+                  DB '------------------------------------------------------------',0DH,0AH,'$'
+    lblTotItems   DB         'Total Items Sold Today    : $'
+    lblGrand      DB 0DH,0AH,'GRAND TOTAL DAILY REVENUE : $'
     lblRestockUpd DB 0DH,0AH,'Choose an inventory update:',0DH,0AH
                   DB '  [1] Add stock',0DH,0AH
                   DB '  [2] Change unit price',0DH,0AH
                   DB 'Select option (1-2): $'
 
-    ; scratch / buffers
-    nameBuf      DB 21, 0, 21 DUP('$')   ; buffered input for name
-    choiceBuf    DB 2, 0, 3 DUP(0)
-    numBuf       DB 7, 0, 7 DUP(0)
-    tmpWord      DW 0
-    codeVal      DW 0
-    curIdx       DW 0
-    qtyVal       DW 0
-    subtotal     DW 0
-    discount     DW 0
-    due          DW 0
-    cashVal      DW 0
-    changeVal    DW 0
-    itemRevTmp   DW 0
-    paddedName   DB 20 DUP(' ')          ; padded name buffer for tabular output
+    ; Scratch & Input Buffers
+    nameBuf       DB 21, 0, 21 DUP('$')
+    choiceBuf     DB 2, 0, 3 DUP(0)
+    numBuf        DB 7, 0, 7 DUP(0)
+    tmpWord       DW 0
+    codeVal       DW 0
+    curIdx        DW 0
+    qtyVal        DW 0
+    subtotal      DW 0
+    discount      DW 0
+    due           DW 0
+    cashVal       DW 0
+    changeVal     DW 0
+    paddedName    DB 20 DUP(' ')
     paddedNameEnd DB '$'
 
+; ============================================================
+;  MODULE 2 : PROGRAM ENTRY & MENU CONTROLLER
 ; ============================================================
 .CODE
 MAIN PROC
@@ -144,18 +145,20 @@ MENU_LOOP:
     LEA DX, menu
     CALL PRINT_STR
 
-    MOV AH, 01H
-    INT 21H
+    ; Buffered line choice prevents leftover Enter key from bleeding into next prompt
+    CALL READ_CHOICE
+    PUSHF
     MOV BL, AL
-
     LEA DX, crlf
     CALL PRINT_STR
+    POPF
+    JC  DO_MENU
 
     CMP BL, '1'
-    JB DO_MENU
+    JB  DO_MENU
     CMP BL, '6'
-    JA DO_MENU
-              
+    JA  DO_MENU
+
     CMP BL, '1'
     JE  DO_ADD
     CMP BL, '2'
@@ -179,10 +182,11 @@ DO_POS:     CALL POS_SALE
 DO_VIEW:    CALL VIEW_INVENTORY
             JMP MENU_LOOP
 DO_SUMMARY: CALL SALES_SUMMARY
-            JMP MENU_LOOP     
+            JMP MENU_LOOP
+
 DO_MENU:
     LEA DX, choiceErr
-    CALL PRINT_STR     
+    CALL PRINT_STR
     LEA DX, crlf
     CALL PRINT_STR
     JMP MENU_LOOP
@@ -193,322 +197,14 @@ DO_EXIT:
 MAIN ENDP
 
 ; ============================================================
-;  PRINT_STR : print '$'-terminated string at DX
+;  MODULE 3 : CORE BUSINESS FEATURES
 ; ============================================================
-PRINT_STR PROC
-    MOV AH, 09H
-    INT 21H
-    RET
-PRINT_STR ENDP
 
-; ============================================================
-;  PRINT_CHAR : print character in DL
-; ============================================================
-PRINT_CHAR PROC
-    MOV AH, 02H
-    INT 21H
-    RET
-PRINT_CHAR ENDP
-
-; ============================================================
-;  PRINT_NUM : print unsigned AX in decimal
-;  preserves AX, BX, CX, DX
-; ============================================================
-PRINT_NUM PROC
-    PUSH AX
-    PUSH BX
-    PUSH CX
-    PUSH DX
-    XOR CX, CX
-    MOV BX, 10
-PN_DIV:
-    XOR DX, DX
-    DIV BX
-    PUSH DX
-    INC CX
-    TEST AX, AX
-    JNZ PN_DIV
-PN_OUT:
-    POP DX
-    ADD DL, '0'
-    CALL PRINT_CHAR
-    LOOP PN_OUT
-    POP DX
-    POP CX
-    POP BX
-    POP AX
-    RET
-PRINT_NUM ENDP
-
-;  PRINT_NUM_PAD : print AX right-aligned in the field width in CX
-; ============================================================
-PRINT_NUM_PAD PROC
-    PUSH AX
-    PUSH BX
-    PUSH CX
-    PUSH DX
-    PUSH SI
-    PUSH DI
-    MOV SI, AX
-    MOV DI, CX
-    MOV BX, 10
-    XOR CX, CX
-    MOV AX, SI
-PNP_COUNT:
-    XOR DX, DX
-    DIV BX
-    INC CX
-    TEST AX, AX
-    JNZ PNP_COUNT
-    SUB DI, CX
-    JBE PNP_PRINT
-PNP_SPACES:
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    DEC DI
-    JNZ PNP_SPACES
-PNP_PRINT:
-    MOV AX, SI
-    CALL PRINT_NUM
-    POP DI
-    POP SI
-    POP DX
-    POP CX
-    POP BX
-    POP AX
-    RET
-PRINT_NUM_PAD ENDP
-
-;  PRINT_NUM_LEFT : print AX left-aligned in the field width in CX
-; ============================================================
-PRINT_NUM_LEFT PROC
-    PUSH AX
-    PUSH BX
-    PUSH CX
-    PUSH DX
-    PUSH SI
-    PUSH DI
-    MOV SI, AX
-    MOV DI, CX
-    MOV BX, 10
-    XOR CX, CX
-    MOV AX, SI
-PNL_COUNT:
-    XOR DX, DX
-    DIV BX
-    INC CX
-    TEST AX, AX
-    JNZ PNL_COUNT
-    CMP DI, CX
-    JBE PNL_PRINT
-    SUB DI, CX
-    MOV AX, SI
-    CALL PRINT_NUM
-PNL_SPACES:
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    DEC DI
-    JNZ PNL_SPACES
-    JMP PNL_DONE
-PNL_PRINT:
-    MOV AX, SI
-    CALL PRINT_NUM
-PNL_DONE:
-    POP DI
-    POP SI
-    POP DX
-    POP CX
-    POP BX
-    POP AX
-    RET
-PRINT_NUM_LEFT ENDP
-
-;  READ_NUM : read unsigned decimal from keyboard into AX
-;  DOS line input supports editing; CF is set for empty or invalid input.
-; ============================================================
-READ_NUM PROC
-    PUSH BX
-    PUSH CX
-    PUSH DX
-    PUSH SI
-    PUSH DI
-    MOV BYTE PTR numBuf+1, 0
-    LEA DX, numBuf
-    MOV AH, 0AH
-    INT 21H
-    MOV CL, numBuf+1
-    XOR CH, CH
-    JCXZ RN_INVALID
-    CMP CX, 5
-    JA  RN_INVALID
-    XOR AX, AX
-    LEA SI, numBuf+2
-RN_PARSE:
-    MOV BL, [SI]
-    CMP BL, '0'
-    JB  RN_INVALID
-    CMP BL, '9'
-    JA  RN_INVALID
-    SUB BL, '0'
-    XOR BH, BH
-    MOV DI, BX
-    MOV BX, 10
-    MUL BX
-    OR  DX, DX
-    JNZ RN_INVALID
-    ADD AX, DI
-    JC  RN_INVALID
-    INC SI
-    LOOP RN_PARSE
-    CLC
-    JMP RN_EXIT
-RN_INVALID:
-    STC
-RN_EXIT:
-    POP DI
-    POP SI
-    POP DX
-    POP CX
-    POP BX
-    RET
-READ_NUM ENDP
-
-;  READ_CHOICE : read one character from a line into AL, CF=1 if not one char
-; ============================================================
-READ_CHOICE PROC
-    MOV BYTE PTR choiceBuf+1, 0
-    LEA DX, choiceBuf
-    MOV AH, 0AH
-    INT 21H
-    CMP BYTE PTR choiceBuf+1, 1
-    JNE RC_INVALID
-    MOV AL, choiceBuf+2
-    CLC
-    RET
-RC_INVALID:
-    STC
-    RET
-READ_CHOICE ENDP
-
-; ============================================================
-;  PRINT_NAME_SI : print '$'-terminated string at SI
-; ============================================================
-PRINT_NAME_SI PROC
-    PUSH AX
-    PUSH DX
-    PUSH SI
-PNS_LOOP:
-    MOV AL, [SI]
-    CMP AL, '$'
-    JE  PNS_DONE
-    MOV DL, AL
-    CALL PRINT_CHAR
-    INC SI
-    JMP PNS_LOOP
-PNS_DONE:
-    POP SI
-    POP DX
-    POP AX
-    RET
-PRINT_NAME_SI ENDP
-
-; ============================================================
-;  FIND_BY_CODE : input AX = code, returns SI = byte offset (index*2)
-;                 CF=1 if not found, CF=0 if found
-;  preserves AX? no — AX clobbered
-; ============================================================
-FIND_BY_CODE PROC
-    PUSH BX
-    PUSH CX
-    PUSH DX
-    XOR SI, SI
-    MOV CX, 10
-    MOV BX, AX
-FBC_LOOP:
-    CMP WORD PTR ITEM_CODES[SI], BX
-    JE  FBC_FOUND
-    ADD SI, 2
-    LOOP FBC_LOOP
-    STC
-    JMP FBC_EXIT
-FBC_FOUND:
-    CLC
-FBC_EXIT:
-    POP DX
-    POP CX
-    POP BX
-    RET
-FIND_BY_CODE ENDP
-
-; ============================================================
-;  NAME_ADDR : input CX = item index (0..9), returns SI = address
-;              of name string (ITEM_NAMES + CX*20)
-; ============================================================
-NAME_ADDR PROC
-    PUSH AX
-    PUSH DX
-    MOV AX, CX
-    MOV DX, 20
-    MUL DX
-    LEA SI, ITEM_NAMES
-    ADD SI, AX
-    POP DX
-    POP AX
-    RET
-NAME_ADDR ENDP
-
-; ============================================================
-;  PAD_NAME : copy name (CX = index) into paddedName (20 chars,
-;             space-padded). Sets paddedName to '$'-terminated.
-; ============================================================
-PAD_NAME PROC
-    PUSH AX
-    PUSH BX
-    PUSH CX
-    PUSH SI
-    PUSH DI
-    MOV BX, CX
-    CALL NAME_ADDR             ; SI = name address
-    LEA DI, paddedName
-    MOV CX, 20
-PADN_LOOP:
-    MOV AL, [SI]
-    CMP AL, '$'
-    JE  PADN_FILL
-    MOV [DI], AL
-    INC SI
-    INC DI
-    DEC CX
-    JNZ PADN_LOOP
-    JMP PADN_DONE
-PADN_FILL:
-    MOV BYTE PTR [DI], ' '
-    INC DI
-    DEC CX
-    JNZ PADN_FILL
-PADN_DONE:
-    POP DI
-    POP SI
-    POP CX
-    POP BX
-    POP AX
-    RET
-PAD_NAME ENDP
-
-; ============================================================
-;  PRINT_PADDED_NAME : print paddedName via PRINT_STR
-; ============================================================
-PRINT_PADDED_NAME PROC
-    LEA DX, paddedName
-    CALL PRINT_STR
-    RET
-PRINT_PADDED_NAME ENDP
-
-; ============================================================
-;  ADD_PRODUCT
-; ============================================================
+; ------------------------------------------------------------
+;  ADD_PRODUCT : Option [1] Add New Product Item
+; ------------------------------------------------------------
 ADD_PRODUCT PROC
-    ; find empty slot
+    ; Find empty slot
     XOR SI, SI
     MOV CX, 10
 AP_FIND:
@@ -524,30 +220,21 @@ AP_SLOT:
     SHR AX, 1
     MOV curIdx, AX
 
-    ; --- code ---
-    LEA DX, pCode
-    CALL PRINT_STR
-    CALL READ_NUM
-    JC  AP_BADCODE
-    MOV codeVal, AX
-    CMP AX, 100
-    JB  AP_BADCODE
-    CMP AX, 9999
-    JA  AP_BADCODE
-    ; duplicate check
-    CALL FIND_BY_CODE
-    JNC AP_DUP ; FIND_BY_CODE raises the carry flag to 0 if its a duplicate
-    JMP AP_CODE_OK
-AP_BADCODE:
-    LEA DX, msgBadCode
-    CALL PRINT_STR
+    ; --- Code ---
+    CALL PROMPT_VALID_CODE
+    JNC AP_CHECK_DUP
     RET
+AP_CHECK_DUP:
+    CALL FIND_BY_CODE
+    JNC AP_DUP
+    JMP AP_CODE_OK
 AP_DUP:
     LEA DX, msgDup
     CALL PRINT_STR
     RET
 AP_CODE_OK:
-    ; --- name ---
+
+    ; --- Name ---
 AP_NAME:
     LEA DX, pName
     CALL PRINT_STR
@@ -569,7 +256,7 @@ AP_NAME_CHECK:
     INC SI
     LOOP AP_NAME_CHECK
 
-    ; copy actual length chars to ITEM_NAMES + index*20
+    ; Copy actual length chars to ITEM_NAMES + index*20
     MOV AX, curIdx
     MOV DX, 20
     MUL DX
@@ -589,12 +276,12 @@ AP_NAME_TERM:
     MOV BYTE PTR [DI], '$'
     JMP AP_PRICE
 
-    ; --- price ---
 AP_BADNAME:
     LEA DX, msgBadName
     CALL PRINT_STR
     JMP AP_NAME
 
+    ; --- Price ---
 AP_PRICE:
     LEA DX, pPrice
     CALL PRINT_STR
@@ -619,6 +306,7 @@ AP_BADPRICE:
     CALL PRINT_STR
     JMP AP_PRICE
 
+    ; --- Stock ---
 AP_STOCK:
     LEA DX, pStock
     CALL PRINT_STR
@@ -652,26 +340,17 @@ AP_SUCCESS:
     RET
 ADD_PRODUCT ENDP
 
-; ============================================================
-;  RESTOCK
-; ============================================================
+; ------------------------------------------------------------
+;  RESTOCK : Option [2] Restock / Update Inventory
+; ------------------------------------------------------------
 RESTOCK PROC
-    LEA DX, pCode
-    CALL PRINT_STR
-    CALL READ_NUM
-    JC  RS_BADCODE
-    MOV codeVal, AX
-    CMP AX, 100
-    JB  RS_BADCODE
-    CMP AX, 9999
-    JA  RS_BADCODE
+    CALL PROMPT_VALID_CODE
+    JNC RS_LOOKUP
+    RET
+RS_LOOKUP:
     CALL FIND_BY_CODE
     JNC RS_FOUND
     LEA DX, msgNotFound
-    CALL PRINT_STR
-    RET
-RS_BADCODE:
-    LEA DX, msgBadCode
     CALL PRINT_STR
     RET
 RS_FOUND:
@@ -679,12 +358,10 @@ RS_FOUND:
     SHR AX, 1
     MOV curIdx, AX
 
-    ; show item line
+    ; Show item line
     LEA DX, pItem
     CALL PRINT_STR
-    MOV CX, curIdx
-    CALL NAME_ADDR
-    CALL PRINT_NAME_SI
+    CALL PRINT_CUR_ITEM_NAME
     LEA DX, pCurStock
     CALL PRINT_STR
     MOV BX, curIdx
@@ -698,7 +375,7 @@ RS_FOUND:
     MOV AX, ITEM_PRICE[BX]
     CALL PRINT_NUM
 
-    ; ask action
+    ; Ask action
 RS_ACTION:
     LEA DX, lblRestockUpd
     CALL PRINT_STR
@@ -782,13 +459,8 @@ RS_PRICE:
     CALL PRINT_STR
     MOV AX, tmpWord
     CALL PRINT_NUM
-    ; Insert newline and carriage return
-    mov ah, 2h
-    mov dl, 0Dh
-    int 21h
-    mov dl, 0Ah
-    int 21h
-    
+    LEA DX, crlf
+    CALL PRINT_STR
     RET
 RS_BADNUM_PRICE:
     LEA DX, msgBadNumber
@@ -800,26 +472,17 @@ RS_BADP:
     JMP RS_PRICE
 RESTOCK ENDP
 
-; ============================================================
-;  POS_SALE
-; ============================================================
+; ------------------------------------------------------------
+;  POS_SALE : Option [3] Process POS Sale Transaction
+; ------------------------------------------------------------
 POS_SALE PROC
-    LEA DX, pCode
-    CALL PRINT_STR
-    CALL READ_NUM
-    JC  PS_BADCODE
-    MOV codeVal, AX
-    CMP AX, 100
-    JB  PS_BADCODE
-    CMP AX, 9999
-    JA  PS_BADCODE
+    CALL PROMPT_VALID_CODE
+    JNC PS_LOOKUP
+    RET
+PS_LOOKUP:
     CALL FIND_BY_CODE
     JNC PS_FOUND
     LEA DX, msgNotFound
-    CALL PRINT_STR
-    RET
-PS_BADCODE:
-    LEA DX, msgBadCode
     CALL PRINT_STR
     RET
 PS_FOUND:
@@ -827,12 +490,10 @@ PS_FOUND:
     SHR AX, 1
     MOV curIdx, AX
 
-    ; show item info
+    ; Show item info
     LEA DX, pItem
     CALL PRINT_STR
-    MOV CX, curIdx
-    CALL NAME_ADDR
-    CALL PRINT_NAME_SI
+    CALL PRINT_CUR_ITEM_NAME
     LEA DX, pPriceLbl
     CALL PRINT_STR
     MOV BX, curIdx
@@ -850,7 +511,7 @@ PS_FOUND:
     JMP PS_EMPTY_STOCK
 PS_HAS_STOCK:
 
-    ; quantity
+    ; Quantity
 PS_QTY_PROMPT:
     LEA DX, pQty
     CALL PRINT_STR
@@ -871,18 +532,18 @@ PS_QTY_VALID:
     JMP PS_NOSTOCK
 PS_STOCK_VALID:
 
-    ; subtotal = qty * price
+    ; Subtotal = qty * price
     MOV BX, curIdx
     SHL BX, 1
     MOV AX, qtyVal
     MUL WORD PTR ITEM_PRICE[BX]
     CMP DX, 0
-    JE PS_NO_OVF
+    JE  PS_NO_OVF
     JMP PS_OVF
 PS_NO_OVF:
     MOV subtotal, AX
 
-    ; discount
+    ; Discount
     MOV discount, 0
     CMP AX, 1000
     JB  PS_NODISC
@@ -892,14 +553,12 @@ PS_NODISC:
     SUB AX, discount
     MOV due, AX
 
-    ; receipt
+    ; Receipt
     LEA DX, rcptHdr
     CALL PRINT_STR
     LEA DX, lblItem
     CALL PRINT_STR
-    MOV CX, curIdx
-    CALL NAME_ADDR
-    CALL PRINT_NAME_SI
+    CALL PRINT_CUR_ITEM_NAME
     LEA DX, lblQty
     CALL PRINT_STR
     MOV AX, qtyVal
@@ -931,7 +590,7 @@ PS_NODISC:
     LEA DX, sep2
     CALL PRINT_STR
 
-    ; cash
+    ; Cash
 PS_CASH_PROMPT:
     LEA DX, pCash
     CALL PRINT_STR
@@ -947,7 +606,21 @@ PS_CASH_OK:
     SUB AX, due
     MOV changeVal, AX
 
-    ; update inventory and totals only after valid payment
+    ; Verify revenue totals will not overflow 16-bit max (65,535)
+    MOV BX, curIdx
+    SHL BX, 1
+    MOV AX, ITEM_REVENUE[BX]
+    ADD AX, due
+    JNC PS_CHK_TOT_REV
+    JMP PS_REV_OVF
+PS_CHK_TOT_REV:
+    MOV AX, TOTAL_REVENUE
+    ADD AX, due
+    JNC PS_COMMIT
+    JMP PS_REV_OVF
+
+PS_COMMIT:
+    ; Update inventory and totals only after all checks pass
     MOV BX, curIdx
     MOV AL, ITEM_STOCK[BX]
     SUB AL, BYTE PTR qtyVal
@@ -1004,6 +677,10 @@ PS_OVF:
     LEA DX, msgOverflow
     CALL PRINT_STR
     JMP PS_QTY_PROMPT
+PS_REV_OVF:
+    LEA DX, msgOverflow
+    CALL PRINT_STR
+    RET
 PS_LOWCASH:
     LEA DX, msgLowCash
     CALL PRINT_STR
@@ -1014,9 +691,9 @@ PS_BADNUM_CASH:
     JMP PS_CASH_PROMPT
 POS_SALE ENDP
 
-; ============================================================
-;  VIEW_INVENTORY
-; ============================================================
+; ------------------------------------------------------------
+;  VIEW_INVENTORY : Option [4] View Inventory & Low-Stock Alerts
+; ------------------------------------------------------------
 VIEW_INVENTORY PROC
     LEA DX, invHdr
     CALL PRINT_STR
@@ -1029,7 +706,7 @@ VI_LOOP:
     TEST AX, AX
     JZ  VI_SKIP                 ; skip empty row (no newline printed)
 
-    ; code + 3 spaces
+    ; Code + 3 spaces
     PUSH CX
     MOV CX, 4
     CALL PRINT_NUM_PAD
@@ -1037,7 +714,7 @@ VI_LOOP:
     CALL PRINT_SPACES
     POP CX
 
-    ; name (padded 20) + 1 space
+    ; Name (padded 20) + 1 space
     PUSH CX
     CALL PAD_NAME
     CALL PRINT_PADDED_NAME
@@ -1045,7 +722,7 @@ VI_LOOP:
     MOV DL, ' '
     CALL PRINT_CHAR
 
-    ; price + 5 spaces
+    ; Price + 5 spaces
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_PRICE[BX]
@@ -1056,7 +733,7 @@ VI_LOOP:
     CALL PRINT_SPACES
     POP CX
 
-    ; stock + 4 spaces
+    ; Stock + 4 spaces
     MOV BX, CX
     MOV AL, ITEM_STOCK[BX]
     XOR AH, AH
@@ -1067,7 +744,7 @@ VI_LOOP:
     CALL PRINT_SPACES
     POP CX
 
-    ; status + newline
+    ; Status + newline
     MOV BX, CX
     LEA DX, lowFlag
     CMP ITEM_STOCK[BX], 5
@@ -1088,18 +765,9 @@ VI_SKIP:
     RET
 VIEW_INVENTORY ENDP
 
-; Prints CX spaces (assumes PRINT_CHAR preserves CX)
-PRINT_SPACES PROC
-    MOV DL, ' '
-PS_LOOP:
-    CALL PRINT_CHAR
-    LOOP PS_LOOP
-    RET
-PRINT_SPACES ENDP
-
-; ============================================================
-;  SALES_SUMMARY
-; ============================================================
+; ------------------------------------------------------------
+;  SALES_SUMMARY : Option [5] View Daily Sales Summary
+; ------------------------------------------------------------
 SALES_SUMMARY PROC
     LEA DX, sumHdr
     CALL PRINT_STR
@@ -1112,7 +780,7 @@ SS_LOOP:
     TEST AX, AX
     JZ  SS_SKIP                 ; skip empty row (no newline printed)
 
-    ; code + 3 spaces
+    ; Code + 3 spaces
     PUSH CX
     MOV CX, 4
     CALL PRINT_NUM_PAD
@@ -1120,7 +788,7 @@ SS_LOOP:
     CALL PRINT_SPACES
     POP CX
 
-    ; name (padded 20) + 1 space
+    ; Name (padded 20) + 1 space
     PUSH CX
     CALL PAD_NAME
     CALL PRINT_PADDED_NAME
@@ -1128,7 +796,7 @@ SS_LOOP:
     MOV DL, ' '
     CALL PRINT_CHAR
 
-    ; units sold + 5 spaces
+    ; Units sold + 5 spaces
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_SOLD[BX]
@@ -1139,7 +807,7 @@ SS_LOOP:
     CALL PRINT_SPACES
     POP CX
 
-    ; revenue + newline
+    ; Revenue + newline
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_REVENUE[BX]
@@ -1155,7 +823,7 @@ SS_SKIP:
     CMP CX, 10
     JB  SS_LOOP
 
-    ; totals
+    ; Totals
     LEA DX, sep2_long
     CALL PRINT_STR
     LEA DX, lblTotItems
@@ -1173,5 +841,371 @@ SS_SKIP:
     RET
 SALES_SUMMARY ENDP
 
-END MAIN
+; ============================================================
+;  MODULE 4 : SHARED INVENTORY & VALIDATION HELPERS
+; ============================================================
 
+; ------------------------------------------------------------
+;  PROMPT_VALID_CODE : prompt & validate product code (100..9999)
+;  Outputs: AX = codeVal (CF=0 if valid), or prints error & CF=1
+; ------------------------------------------------------------
+PROMPT_VALID_CODE PROC
+    LEA DX, pCode
+    CALL PRINT_STR
+    CALL READ_NUM
+    JC  PVC_ERR
+    CMP AX, 100
+    JB  PVC_ERR
+    CMP AX, 9999
+    JA  PVC_ERR
+    MOV codeVal, AX
+    CLC
+    RET
+PVC_ERR:
+    LEA DX, msgBadCode
+    CALL PRINT_STR
+    STC
+    RET
+PROMPT_VALID_CODE ENDP
+
+; ------------------------------------------------------------
+;  FIND_BY_CODE : search ITEM_CODES for AX
+;  Outputs: SI = byte offset (index*2), CF=0 if found, CF=1 if not
+; ------------------------------------------------------------
+FIND_BY_CODE PROC
+    PUSH BX
+    PUSH CX
+    PUSH DX
+    XOR SI, SI
+    MOV CX, 10
+    MOV BX, AX
+FBC_LOOP:
+    CMP WORD PTR ITEM_CODES[SI], BX
+    JE  FBC_FOUND
+    ADD SI, 2
+    LOOP FBC_LOOP
+    STC
+    JMP FBC_EXIT
+FBC_FOUND:
+    CLC
+FBC_EXIT:
+    POP DX
+    POP CX
+    POP BX
+    RET
+FIND_BY_CODE ENDP
+
+; ------------------------------------------------------------
+;  NAME_ADDR : compute address of item name for index CX (0..9)
+;  Outputs: SI = ITEM_NAMES + CX*20
+; ------------------------------------------------------------
+NAME_ADDR PROC
+    PUSH AX
+    PUSH DX
+    MOV AX, CX
+    MOV DX, 20
+    MUL DX
+    LEA SI, ITEM_NAMES
+    ADD SI, AX
+    POP DX
+    POP AX
+    RET
+NAME_ADDR ENDP
+
+; ------------------------------------------------------------
+;  PRINT_CUR_ITEM_NAME : print name of item at curIdx
+; ------------------------------------------------------------
+PRINT_CUR_ITEM_NAME PROC
+    PUSH CX
+    PUSH SI
+    MOV CX, curIdx
+    CALL NAME_ADDR
+    CALL PRINT_NAME_SI
+    POP SI
+    POP CX
+    RET
+PRINT_CUR_ITEM_NAME ENDP
+
+; ------------------------------------------------------------
+;  PAD_NAME : copy name at index CX into 20-char paddedName
+; ------------------------------------------------------------
+PAD_NAME PROC
+    PUSH AX
+    PUSH CX
+    PUSH SI
+    PUSH DI
+    CALL NAME_ADDR
+    LEA DI, paddedName
+    MOV CX, 20
+PADN_LOOP:
+    MOV AL, [SI]
+    CMP AL, '$'
+    JE  PADN_FILL
+    MOV [DI], AL
+    INC SI
+    INC DI
+    DEC CX
+    JNZ PADN_LOOP
+    JMP PADN_DONE
+PADN_FILL:
+    MOV BYTE PTR [DI], ' '
+    INC DI
+    DEC CX
+    JNZ PADN_FILL
+PADN_DONE:
+    POP DI
+    POP SI
+    POP CX
+    POP AX
+    RET
+PAD_NAME ENDP
+
+; ------------------------------------------------------------
+;  PRINT_PADDED_NAME : print paddedName buffer
+; ------------------------------------------------------------
+PRINT_PADDED_NAME PROC
+    LEA DX, paddedName
+    CALL PRINT_STR
+    RET
+PRINT_PADDED_NAME ENDP
+
+; ============================================================
+;  MODULE 5 : LOW-LEVEL I/O & FORMATTING UTILITIES
+; ============================================================
+
+; ------------------------------------------------------------
+;  PRINT_STR : print '$'-terminated string at DX
+; ------------------------------------------------------------
+PRINT_STR PROC
+    MOV AH, 09H
+    INT 21H
+    RET
+PRINT_STR ENDP
+
+; ------------------------------------------------------------
+;  PRINT_CHAR : print single character in DL
+; ------------------------------------------------------------
+PRINT_CHAR PROC
+    MOV AH, 02H
+    INT 21H
+    RET
+PRINT_CHAR ENDP
+
+; ------------------------------------------------------------
+;  PRINT_SPACES : print CX spaces safely (handles CX = 0)
+; ------------------------------------------------------------
+PRINT_SPACES PROC
+    JCXZ PS_DONE
+PS_LOOP:
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    LOOP PS_LOOP
+PS_DONE:
+    RET
+PRINT_SPACES ENDP
+
+; ------------------------------------------------------------
+;  PRINT_NAME_SI : print '$'-terminated string at SI
+; ------------------------------------------------------------
+PRINT_NAME_SI PROC
+    PUSH AX
+    PUSH DX
+    PUSH SI
+PNS_LOOP:
+    MOV AL, [SI]
+    CMP AL, '$'
+    JE  PNS_DONE
+    MOV DL, AL
+    CALL PRINT_CHAR
+    INC SI
+    JMP PNS_LOOP
+PNS_DONE:
+    POP SI
+    POP DX
+    POP AX
+    RET
+PRINT_NAME_SI ENDP
+
+; ------------------------------------------------------------
+;  PRINT_NUM : print unsigned AX in decimal (preserves AX..DX)
+; ------------------------------------------------------------
+PRINT_NUM PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH DX
+    XOR CX, CX
+    MOV BX, 10
+PN_DIV:
+    XOR DX, DX
+    DIV BX
+    PUSH DX
+    INC CX
+    TEST AX, AX
+    JNZ PN_DIV
+PN_OUT:
+    POP DX
+    ADD DL, '0'
+    CALL PRINT_CHAR
+    LOOP PN_OUT
+    POP DX
+    POP CX
+    POP BX
+    POP AX
+    RET
+PRINT_NUM ENDP
+
+; ------------------------------------------------------------
+;  PRINT_NUM_PAD : print AX right-aligned in field width CX
+; ------------------------------------------------------------
+PRINT_NUM_PAD PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH DX
+    PUSH SI
+    PUSH DI
+    MOV SI, AX
+    MOV DI, CX
+    MOV BX, 10
+    XOR CX, CX
+    MOV AX, SI
+PNP_COUNT:
+    XOR DX, DX
+    DIV BX
+    INC CX
+    TEST AX, AX
+    JNZ PNP_COUNT
+    SUB DI, CX
+    JBE PNP_PRINT
+PNP_SPACES:
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    DEC DI
+    JNZ PNP_SPACES
+PNP_PRINT:
+    MOV AX, SI
+    CALL PRINT_NUM
+    POP DI
+    POP SI
+    POP DX
+    POP CX
+    POP BX
+    POP AX
+    RET
+PRINT_NUM_PAD ENDP
+
+; ------------------------------------------------------------
+;  PRINT_NUM_LEFT : print AX left-aligned in field width CX
+; ------------------------------------------------------------
+PRINT_NUM_LEFT PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH DX
+    PUSH SI
+    PUSH DI
+    MOV SI, AX
+    MOV DI, CX
+    MOV BX, 10
+    XOR CX, CX
+    MOV AX, SI
+PNL_COUNT:
+    XOR DX, DX
+    DIV BX
+    INC CX
+    TEST AX, AX
+    JNZ PNL_COUNT
+    CMP DI, CX
+    JBE PNL_PRINT
+    SUB DI, CX
+    MOV AX, SI
+    CALL PRINT_NUM
+PNL_SPACES:
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    DEC DI
+    JNZ PNL_SPACES
+    JMP PNL_DONE
+PNL_PRINT:
+    MOV AX, SI
+    CALL PRINT_NUM
+PNL_DONE:
+    POP DI
+    POP SI
+    POP DX
+    POP CX
+    POP BX
+    POP AX
+    RET
+PRINT_NUM_LEFT ENDP
+
+; ------------------------------------------------------------
+;  READ_NUM : read unsigned decimal into AX (CF=1 if invalid)
+; ------------------------------------------------------------
+READ_NUM PROC
+    PUSH BX
+    PUSH CX
+    PUSH DX
+    PUSH SI
+    PUSH DI
+    MOV BYTE PTR numBuf+1, 0
+    LEA DX, numBuf
+    MOV AH, 0AH
+    INT 21H
+    MOV CL, numBuf+1
+    XOR CH, CH
+    JCXZ RN_INVALID
+    CMP CX, 5
+    JA  RN_INVALID
+    XOR AX, AX
+    LEA SI, numBuf+2
+RN_PARSE:
+    MOV BL, [SI]
+    CMP BL, '0'
+    JB  RN_INVALID
+    CMP BL, '9'
+    JA  RN_INVALID
+    SUB BL, '0'
+    XOR BH, BH
+    MOV DI, BX
+    MOV BX, 10
+    MUL BX
+    OR  DX, DX
+    JNZ RN_INVALID
+    ADD AX, DI
+    JC  RN_INVALID
+    INC SI
+    LOOP RN_PARSE
+    CLC
+    JMP RN_EXIT
+RN_INVALID:
+    STC
+RN_EXIT:
+    POP DI
+    POP SI
+    POP DX
+    POP CX
+    POP BX
+    RET
+READ_NUM ENDP
+
+; ------------------------------------------------------------
+;  READ_CHOICE : read single char into AL (CF=1 if length != 1)
+; ------------------------------------------------------------
+READ_CHOICE PROC
+    MOV BYTE PTR choiceBuf+1, 0
+    LEA DX, choiceBuf
+    MOV AH, 0AH
+    INT 21H
+    CMP BYTE PTR choiceBuf+1, 1
+    JNE RC_INVALID
+    MOV AL, choiceBuf+2
+    CLC
+    RET
+RC_INVALID:
+    STC
+    RET
+READ_CHOICE ENDP
+
+END MAIN
