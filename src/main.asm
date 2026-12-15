@@ -9,7 +9,7 @@
 ; ============================================================
 .DATA
     ; Inventory has 10 logical rows. For row i (0..9), word arrays use
-    ; byte offset i*2; ITEM_STOCK uses byte offset i; ITEM_NAMES uses i*20.
+    ; Word arrays use byte offset i*2. ITEM_STOCK uses offset i. ITEM_NAMES uses i*20.
     ; A zero product code marks an unused row in inventory traversals.
     crlf          DB 0DH,0AH,'$'
     sep_thick     DB '========================================',0DH,0AH,'$'
@@ -34,9 +34,9 @@
     choiceErr     DB 'Enter only 1-6. Try Again.',0DH,0AH,'$'
 
     ; Pre-seeded inventory and sales data (10 item slots total).
-    ; ITEM_CODES/PRICE/SOLD/REVENUE are parallel 16-bit arrays (offset i*2);
-    ; ITEM_STOCK is a parallel byte array (offset i). Each name occupies a
-    ; fixed 20-byte '$'-terminated slot (base + i*20).
+    ; ITEM_CODES, ITEM_PRICE, ITEM_SOLD, and ITEM_REVENUE are parallel word arrays.
+    ; Their byte offset is i*2. ITEM_STOCK uses offset i. Each name occupies a
+    ; fixed 20-byte '$'-terminated slot at ITEM_NAMES + i*20.
     ITEM_CODES    DW 1001, 1002, 1003, 1004, 1005, 5 DUP(0)
     ITEM_PRICE    DW 120, 75, 250, 45, 300, 5 DUP(0)
     ITEM_STOCK    DB 25, 10, 5, 50, 12, 5 DUP(0)
@@ -121,9 +121,9 @@
                   DB '  [2] Change unit price',0DH,0AH
                   DB 'Select option (1-2): $'
 
-    ; DOS 21h/AH=0Ah line-input buffers begin with max length and actual
-    ; length; typed characters start at +2. curIdx is a row number (not a
-    ; byte offset); codeVal/qtyVal/totals are words.
+    ; DOS 21h/AH=0Ah buffers store the maximum length, then the actual length.
+    ; Typed bytes start at +2. curIdx is a row index, not a byte offset.
+    ; codeVal, qtyVal, and the totals are words.
     ; Scratch & Input Buffers
     nameBuf       DB 21, 0, 21 DUP('$')
     choiceBuf     DB 2, 0, 3 DUP(0)
@@ -172,17 +172,17 @@ MENU_LOOP:
     JA  DO_MENU                 ; unsigned ASCII value above '6' is invalid
 
     CMP BL, '1'
-    JE  DO_ADD                  ; exact ASCII match dispatches option 1
+    JE  DO_ADD                  ; if matched, go to option 1
     CMP BL, '2'
-    JE  DO_RESTOCK              ; exact ASCII match dispatches option 2
+    JE  DO_RESTOCK              ; if matched, go to option 2
     CMP BL, '3'
-    JE  DO_POS                  ; exact ASCII match dispatches option 3
+    JE  DO_POS                  ; if matched, go to option 3
     CMP BL, '4'
-    JE  DO_VIEW                 ; exact ASCII match dispatches option 4
+    JE  DO_VIEW                 ; if matched, go to option 4
     CMP BL, '5'
-    JE  DO_SUMMARY              ; exact ASCII match dispatches option 5
+    JE  DO_SUMMARY              ; if matched, go to option 5
     CMP BL, '6'
-    JE  DO_EXIT                 ; exact ASCII match dispatches option 6
+    JE  DO_EXIT                 ; if matched, go to option 6
     JMP MENU_LOOP
 
 DO_ADD:     CALL ADD_PRODUCT
@@ -204,7 +204,7 @@ DO_MENU:
     JMP MENU_LOOP
 
 DO_EXIT:
-    ; DOS terminate-process service (4Ch); control does not return.
+    ; DOS service 4Ch exits the program. Control does not return.
     MOV AH, 4CH
     INT 21H
 MAIN ENDP
@@ -215,8 +215,7 @@ MAIN ENDP
 ;  Option [1] Add New Product Item
 ; ------------------------------------------------------------
 ADD_PRODUCT PROC
-    ; SI is the byte offset into the word-sized ITEM_CODES table; it advances
-    ; by 2 per row. CX is the remaining-slot scan count.
+    ; SI points to an ITEM_CODES slot. Each word slot is 2 bytes.
     XOR SI, SI
     MOV CX, 10
 AP_FIND:
@@ -260,7 +259,7 @@ AP_NAME:
     JB  AP_BADNAME              ; reject zero-length names
     CMP AL, 19
     JA  AP_BADNAME              ; reserve one byte of the 20-byte slot for '$'
-    ; SI walks typed characters (DOS buffer +2); CX is their remaining count.
+    ; SI scans typed characters from nameBuf+2. CX holds the remaining count.
     LEA SI, nameBuf+2
     XOR CH, CH
     MOV CL, nameBuf+1
@@ -270,8 +269,8 @@ AP_NAME_CHECK:
     INC SI
     LOOP AP_NAME_CHECK          ; validate each character in the entered name
 
-    ; Name slot address = ITEM_NAMES + curIdx*20. MUL DX returns the low
-    ; product in AX (the maximum 9*20 fits); DI becomes the destination.
+    ; Name slot starts at ITEM_NAMES + curIdx*20. The product fits in AX
+    ; because curIdx is at most 9. DI receives the destination address.
     MOV AX, curIdx
     MOV DX, 20
     MUL DX
@@ -359,8 +358,8 @@ ADD_PRODUCT ENDP
 ;  Option [2] Restock / Update Inventory
 ; ------------------------------------------------------------
 RESTOCK PROC
-    ; curIdx is the logical row. BX addresses curIdx for byte stock and
-    ; curIdx*2 for word price/code arrays; AX carries prices and stock sums.
+    ; curIdx is the row index. BX addresses stock at curIdx and word arrays
+    ; at curIdx*2. AX carries prices and stock sums.
     CALL PROMPT_VALID_CODE
     JNC RS_LOOKUP               ; valid code; otherwise helper reports error
     RET
@@ -494,9 +493,9 @@ RESTOCK ENDP
 ;  Option [3] Process POS Sale Transaction
 ; ------------------------------------------------------------
 POS_SALE PROC
-    ; curIdx is a row number; BX becomes curIdx*2 for word arrays and curIdx
-    ; for stock. AX carries quantities/prices/totals; DX holds MUL's high word
-    ; or the zero-extended stock limit.
+    ; curIdx is the row index. BX addresses word arrays at curIdx*2 and stock
+    ; at curIdx. AX carries quantities and totals. DX holds MUL's high word or
+    ; the zero-extended stock limit.
     CALL PROMPT_VALID_CODE
     JNC PS_LOOKUP               ; valid product code
     RET
@@ -507,7 +506,7 @@ PS_LOOKUP:
     CALL PRINT_STR
     RET
 PS_FOUND:
-    ; SI from FIND_BY_CODE is i*2; curIdx stores i for byte arrays/name slots.
+    ; FIND_BY_CODE returns SI=i*2. curIdx stores i for byte arrays and names.
     MOV AX, SI
     SHR AX, 1
     MOV curIdx, AX
@@ -629,8 +628,8 @@ PS_CASH_OK:
     SUB AX, due
     MOV changeVal, AX
 
-    ; Verify both revenue additions before changing inventory. ADD sets CF on
-    ; unsigned carry; JNC therefore accepts sums <= 65535.
+    ; Check both revenue totals before changing inventory. ADD sets CF if the
+    ; word sum exceeds 65535. JNC accepts sums that fit.
     MOV BX, curIdx
     SHL BX, 1
     MOV AX, ITEM_REVENUE[BX]
@@ -644,8 +643,8 @@ PS_CHK_TOT_REV:
     JMP PS_REV_OVF
 
 PS_COMMIT:
-    ; Commit only after validation/overflow checks. qtyVal fits in a byte here
-    ; because it was proven <= stock (0..255); stock subtraction cannot borrow.
+    ; Commit after all checks. qtyVal is no greater than byte-sized stock, so
+    ; it fits in AL and the stock subtraction cannot borrow.
     MOV BX, curIdx
     MOV AL, ITEM_STOCK[BX]
     SUB AL, BYTE PTR qtyVal
@@ -720,19 +719,19 @@ POS_SALE ENDP
 ;  Option [4] View Inventory & Low-Stock Alerts
 ; ------------------------------------------------------------
 VIEW_INVENTORY PROC
-    ; CX is the current row index; BX holds either i*2 (word array) or i
+    ; CX is the current row index. BX holds either i*2 (word array) or i
     ; (stock). AX is the displayed value and DX points to output strings.
     LEA DX, invHdr
     CALL PRINT_STR
     XOR CX, CX
 
 VI_LOOP:
-    ; CX is logical row i (0..9); word-array address is BX=i*2.
+    ; CX is row i. BX is set to i*2 to address the word-sized code entry.
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_CODES[BX]
-    ; TEST computes AX AND AX without storing the result; it sets ZF when the
-    ; product code is zero. JZ skips an unused slot without printing a row.
+    ; TEST computes AX AND AX without changing AX. It sets ZF when the product
+    ; code is zero, so JZ skips the unused row.
     TEST AX, AX
     JZ  VI_SKIP
 
@@ -799,14 +798,14 @@ VIEW_INVENTORY ENDP
 ;  Option [5] View Daily Sales Summary
 ; ------------------------------------------------------------
 SALES_SUMMARY PROC
-    ; CX is the current row index; BX addresses parallel arrays (i*2 for
-    ; words). AX carries the selected field value; DX points to output text.
+    ; CX is the row index. BX addresses word arrays at i*2. AX holds the
+    ; selected value and DX points to output text.
     LEA DX, sumHdr
     CALL PRINT_STR
     XOR CX, CX
 
 SS_LOOP:
-    ; CX is logical row i; shift to i*2 for each word-sized parallel array.
+    ; CX is row i. Shifting it left once gives offset i*2 for word arrays.
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_CODES[BX]
@@ -882,8 +881,8 @@ SALES_SUMMARY ENDP
 ;  AX = codeVal (CF=0 if valid), or prints error & CF=1
 ; ------------------------------------------------------------
 PROMPT_VALID_CODE PROC
-    ; AX receives the number from READ_NUM. On success save it and return CF=0;
-    ; any parse/range failure prints the code error and returns CF=1.
+    ; READ_NUM returns the number in AX. Save valid codes and return CF=0.
+    ; Parse or range failures print an error and return CF=1.
     LEA DX, pCode
     CALL PRINT_STR
     CALL READ_NUM
@@ -907,8 +906,8 @@ PROMPT_VALID_CODE ENDP
 ;  Outputs: SI = byte offset (index*2), CF=0 if found, CF=1 if not
 ; ------------------------------------------------------------
 FIND_BY_CODE PROC
-    ; Input AX=code. BX holds a stable copy while SI scans byte offsets i*2;
-    ; output SI is the matching offset, with CF=0 found / CF=1 not found.
+    ; Input: AX is the code. BX keeps a copy while SI scans offsets i*2.
+    ; Output: SI is the matching offset. CF=0 means found, CF=1 means absent.
     PUSH BX
     PUSH CX
     PUSH DX
@@ -916,7 +915,7 @@ FIND_BY_CODE PROC
     MOV CX, 10
     MOV BX, AX
 FBC_LOOP:
-    ; SI is the byte offset i*2 into ITEM_CODES; BX holds the sought code.
+    ; SI is the ITEM_CODES byte offset i*2. BX holds the code being searched.
     CMP WORD PTR ITEM_CODES[SI], BX
     JE  FBC_FOUND                ; equal => found; return offset with CF=0
     ADD SI, 2
@@ -940,7 +939,7 @@ FIND_BY_CODE ENDP
 NAME_ADDR PROC
     ; Compute the fixed-width name slot: SI = ITEM_NAMES + CX*20.
     ; MUL DX has implicit input AX and returns its product in DX:AX.
-    ; CX is the logical row; AX is the multiply input/result, and SI is output.
+    ; CX is the row index. MUL places CX*20 in DX:AX. SI points to the name slot.
     PUSH AX
     PUSH DX
     MOV AX, CX
@@ -979,8 +978,8 @@ PAD_NAME PROC
     LEA DI, paddedName
     MOV CX, 20
 PADN_LOOP:
-    ; Copy until '$' or 20 bytes. On '$', fill the rest of the output field
-    ; with spaces; CX tracks how many destination characters remain.
+    ; Copy until '$' or 20 bytes. At '$', fill the rest with spaces.
+    ; CX tracks the number of destination characters remaining.
     MOV AL, [SI]
     CMP AL, '$'
     JE  PADN_FILL               ; end of stored name => pad remaining columns
@@ -1036,7 +1035,8 @@ PRINT_CHAR ENDP
 ;  print CX spaces safely (handles CX = 0)
 ; ------------------------------------------------------------
 PRINT_SPACES PROC
-    ; JCXZ tests CX without decrementing; it avoids LOOP underflow for zero.
+    ; JCXZ branches when CX is zero without changing it. This avoids entering
+    ; LOOP with a zero count, which would wrap the count.
     JCXZ PS_DONE
 PS_LOOP:
     MOV DL, ' '
@@ -1072,8 +1072,8 @@ PRINT_NAME_SI ENDP
 ;  print unsigned AX in decimal (preserves AX..DX)
 ; ------------------------------------------------------------
 PRINT_NUM PROC
-    ; AX is the input number; BX is divisor 10; CX counts digits; DX holds
-    ; each remainder/digit. Saved registers restore caller-visible values.
+    ; AX is the input number. BX is divisor 10, CX counts digits, and DX holds
+    ; remainders. Saved registers are restored before returning.
     PUSH AX
     PUSH BX
     PUSH CX
@@ -1081,8 +1081,8 @@ PRINT_NUM PROC
     XOR CX, CX
     MOV BX, 10
 PN_DIV:
-    ; DIV BX divides DX:AX by 10. Quotient stays in AX; remainder in DX is
-    ; pushed as one decimal digit. Clear DX before each division to divide AX.
+    ; DIV BX divides DX:AX by 10. AX receives the quotient and DX the remainder.
+    ; Clearing DX first makes the dividend equal to the unsigned value in AX.
     XOR DX, DX
     DIV BX
     PUSH DX
@@ -1119,8 +1119,8 @@ PRINT_NUM_PAD PROC
     XOR CX, CX
     MOV AX, SI
 PNP_COUNT:
-    ; Count decimal digits by repeated division; TEST AX,AX checks whether
-    ; the quotient reached zero without changing AX.
+    ; Repeated division counts digits. TEST AX,AX sets ZF when the quotient is
+    ; zero without changing AX.
     XOR DX, DX
     DIV BX
     INC CX
@@ -1163,7 +1163,7 @@ PRINT_NUM_LEFT PROC
     XOR CX, CX
     MOV AX, SI
 PNL_COUNT:
-    ; Count digits exactly as in PRINT_NUM_PAD; CX is digit count, DI is field width.
+    ; Repeated division counts digits. CX holds the digit count and DI the field width.
     XOR DX, DX
     DIV BX
     INC CX
@@ -1197,7 +1197,7 @@ PRINT_NUM_LEFT ENDP
 ;  read unsigned decimal into AX (CF=1 if invalid)
 ; ------------------------------------------------------------
 READ_NUM PROC
-    ; On success AX is the parsed value and CF=0; invalid input returns CF=1.
+    ; Success returns the parsed value in AX with CF=0. Invalid input returns CF=1.
     ; SI walks input bytes, CX counts them, BX is the base-10 multiplier, and
     ; DI temporarily holds the current digit.
     PUSH BX
@@ -1217,8 +1217,8 @@ READ_NUM PROC
     XOR AX, AX
     LEA SI, numBuf+2
 RN_PARSE:
-    ; Validate one ASCII digit, then accumulate AX = AX*10 + digit. MUL's
-    ; full product is DX:AX; reject nonzero DX or carry from adding the digit.
+    ; Validate one ASCII digit, then accumulate AX = AX*10 + digit. MUL returns
+    ; the full product in DX:AX. Nonzero DX or carry from the addition means overflow.
     MOV BL, [SI]
     CMP BL, '0'
     JB  RN_INVALID              ; below ASCII '0' is not a decimal digit
@@ -1252,8 +1252,8 @@ READ_NUM ENDP
 ;  read single char into AL (CF=1 if length != 1)
 ; ------------------------------------------------------------
 READ_CHOICE PROC
-    ; DOS 0Ah reads the line into choiceBuf; return its sole character in AL
-    ; with CF=0, or set CF=1 when the line length is not exactly one.
+    ; DOS 0Ah reads into choiceBuf. One character returns in AL with CF=0.
+    ; Any other line length returns CF=1.
     MOV BYTE PTR choiceBuf+1, 0
     LEA DX, choiceBuf
     MOV AH, 0AH
