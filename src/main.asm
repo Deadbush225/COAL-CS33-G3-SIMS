@@ -3,7 +3,7 @@
 
 .DATA
     crlf DB 0DH, 0AH, '$'   ; Carriage Return + Line Feed  
-    prompt1  DB '====================================', 0DH, 0AH
+    header   DB '====================================', 0DH, 0AH
              DB '   8086 SALES & INVENTORY SYSTEM    ', 0DH, 0AH
              DB '====================================', 0DH, 0AH, '$'    
     menu     DB ' [1] Add New Product Item', 0DH, 0AH   
@@ -23,7 +23,7 @@ MAIN PROC
 
 MENU_START:
     ; print prompt1
-    LEA DX, prompt1
+    LEA DX, header
     MOV AH, 09H
     INT 21H   
     ; print menu
