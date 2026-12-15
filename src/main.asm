@@ -76,12 +76,12 @@
     msgNoStock   DB 0DH,0AH,'[ERR] Insufficient stock.',0DH,0AH,'$'
     msgLowCash   DB 0DH,0AH,'[ERR] Cash less than total due.',0DH,0AH,'$'
     msgOverflow  DB 0DH,0AH,'[ERR] Arithmetic overflow.',0DH,0AH,'$'
-    msgTxnOK     DB 0DH,0AH,'[OK] Transaction recorded. Remaining Stock: $'
+    msgTxnOK     DB         '[OK] Transaction recorded. Remaining Stock: $'
     msgNewStock  DB 0DH,0AH,'[OK] Restock successful. New Stock: $'
     msgAndPrice  DB 0DH,0AH,'[OK] Unit Price updated to: $'
 
     ; receipt labels
-    rcptHdr      DB 0DH,0AH
+    rcptHdr      DB 0DH,0AH,0DH,0AH
                  DB '----------------------------------------',0DH,0AH
                  DB '              SALES RECEIPT',0DH,0AH
                  DB '----------------------------------------',0DH,0AH,'$'
@@ -965,14 +965,15 @@ PS_CASH_OK:
     ADD WORD PTR ITEM_REVENUE[BX], AX
     ADD TOTAL_REVENUE, AX
 
-    LEA DX, crlf
-    CALL PRINT_STR
     LEA DX, lblChange
     CALL PRINT_STR
     MOV AX, changeVal
     CALL PRINT_NUM
     LEA DX, crlf
     CALL PRINT_STR
+    LEA DX, sep
+    CALL PRINT_STR
+
     LEA DX, msgTxnOK
     CALL PRINT_STR
     MOV BX, curIdx
