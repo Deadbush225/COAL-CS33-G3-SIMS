@@ -8,7 +8,10 @@
 .DATA
     crlf        DB 0DH,0AH,'$'
     sep         DB '========================================',0DH,0AH,'$'
+    sep_long    DB '============================================================',0DH,0AH
+
     sep2        DB '----------------------------------------',0DH,0AH,'$'
+    sep2_long   DB '------------------------------------------------------------',0DH,0AH,'$'
 
     header      DB '========================================',0DH,0AH
                 DB '   8086 SALES & INVENTORY SYSTEM',0DH,0AH
@@ -99,7 +102,7 @@
                  DB '============================================================',0DH,0AH
                  DB 'CODE   ITEM NAME            UNITS SOLD     NET REVENUE',0DH,0AH
                  DB '------------------------------------------------------------',0DH,0AH,'$'
-    lblTotItems  DB 0DH,0AH,'Total Items Sold Today    : $'
+    lblTotItems  DB         'Total Items Sold Today    : $'
     lblGrand     DB 0DH,0AH,'GRAND TOTAL DAILY REVENUE : $'
     lblRestockUpd DB 0DH,0AH,'Choose an inventory update:',0DH,0AH
                   DB '  [1] Add stock',0DH,0AH
@@ -1095,6 +1098,8 @@ VI_NEXT:
     JAE VI_DONE
     JMP VI_LOOP
 VI_DONE:
+    LEA DX, sep_long
+    CALL PRINT_STR
     RET
 VIEW_INVENTORY ENDP
 
@@ -1164,7 +1169,7 @@ SS_NEXT:
     JB  SS_LOOP
 
     ; totals
-    LEA DX, sep2
+    LEA DX, sep2_long
     CALL PRINT_STR
     LEA DX, lblTotItems
     CALL PRINT_STR
@@ -1176,6 +1181,7 @@ SS_NEXT:
     CALL PRINT_NUM
     LEA DX, crlf
     CALL PRINT_STR
+    LEA DX, sep_long
     RET
 SALES_SUMMARY ENDP
 
