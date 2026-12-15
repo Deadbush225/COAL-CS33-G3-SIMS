@@ -668,7 +668,7 @@ PS_COMMIT:
     CALL PRINT_NUM
     LEA DX, crlf
     CALL PRINT_STR
-    LEA DX, sep_thick_short
+    LEA DX, sep_thick
     CALL PRINT_STR
 
     LEA DX, msgTxnOK
