@@ -5,7 +5,7 @@
 .STACK 100H
 
 ; ============================================================
-;  MODULE 1 : DATA, INVENTORY TABLES & BUFFERS
+;                 DATA and INVENTORY TABLES
 ; ============================================================
 .DATA
     crlf          DB 0DH,0AH,'$'
@@ -132,7 +132,7 @@
     paddedNameEnd DB '$'
 
 ; ============================================================
-;  MODULE 2 : PROGRAM ENTRY & MENU CONTROLLER
+;                         PROGRAM ENTRY
 ; ============================================================
 .CODE
 MAIN PROC
@@ -197,11 +197,9 @@ DO_EXIT:
 MAIN ENDP
 
 ; ============================================================
-;  MODULE 3 : CORE BUSINESS FEATURES
-; ============================================================
-
+;                        BUSINESS LOGIC
 ; ------------------------------------------------------------
-;  ADD_PRODUCT : Option [1] Add New Product Item
+;  Option [1] Add New Product Item
 ; ------------------------------------------------------------
 ADD_PRODUCT PROC
     ; Find empty slot
@@ -341,7 +339,7 @@ AP_SUCCESS:
 ADD_PRODUCT ENDP
 
 ; ------------------------------------------------------------
-;  RESTOCK : Option [2] Restock / Update Inventory
+;  Option [2] Restock / Update Inventory
 ; ------------------------------------------------------------
 RESTOCK PROC
     CALL PROMPT_VALID_CODE
@@ -473,7 +471,7 @@ RS_BADP:
 RESTOCK ENDP
 
 ; ------------------------------------------------------------
-;  POS_SALE : Option [3] Process POS Sale Transaction
+;  Option [3] Process POS Sale Transaction
 ; ------------------------------------------------------------
 POS_SALE PROC
     CALL PROMPT_VALID_CODE
@@ -692,7 +690,7 @@ PS_BADNUM_CASH:
 POS_SALE ENDP
 
 ; ------------------------------------------------------------
-;  VIEW_INVENTORY : Option [4] View Inventory & Low-Stock Alerts
+;  Option [4] View Inventory & Low-Stock Alerts
 ; ------------------------------------------------------------
 VIEW_INVENTORY PROC
     LEA DX, invHdr
@@ -766,7 +764,7 @@ VI_SKIP:
 VIEW_INVENTORY ENDP
 
 ; ------------------------------------------------------------
-;  SALES_SUMMARY : Option [5] View Daily Sales Summary
+;  Option [5] View Daily Sales Summary
 ; ------------------------------------------------------------
 SALES_SUMMARY PROC
     LEA DX, sumHdr
@@ -842,12 +840,10 @@ SS_SKIP:
 SALES_SUMMARY ENDP
 
 ; ============================================================
-;  MODULE 4 : SHARED INVENTORY & VALIDATION HELPERS
+;                           HELPERS
 ; ============================================================
-
-; ------------------------------------------------------------
-;  PROMPT_VALID_CODE : prompt & validate product code (100..9999)
-;  Outputs: AX = codeVal (CF=0 if valid), or prints error & CF=1
+;  prompt & validate product code (100..9999)
+;  AX = codeVal (CF=0 if valid), or prints error & CF=1
 ; ------------------------------------------------------------
 PROMPT_VALID_CODE PROC
     LEA DX, pCode
@@ -869,7 +865,7 @@ PVC_ERR:
 PROMPT_VALID_CODE ENDP
 
 ; ------------------------------------------------------------
-;  FIND_BY_CODE : search ITEM_CODES for AX
+;  search ITEM_CODES for AX
 ;  Outputs: SI = byte offset (index*2), CF=0 if found, CF=1 if not
 ; ------------------------------------------------------------
 FIND_BY_CODE PROC
@@ -896,7 +892,7 @@ FBC_EXIT:
 FIND_BY_CODE ENDP
 
 ; ------------------------------------------------------------
-;  NAME_ADDR : compute address of item name for index CX (0..9)
+;  compute address of item name for index CX (0..9)
 ;  Outputs: SI = ITEM_NAMES + CX*20
 ; ------------------------------------------------------------
 NAME_ADDR PROC
@@ -913,7 +909,7 @@ NAME_ADDR PROC
 NAME_ADDR ENDP
 
 ; ------------------------------------------------------------
-;  PRINT_CUR_ITEM_NAME : print name of item at curIdx
+;  print name of item at curIdx
 ; ------------------------------------------------------------
 PRINT_CUR_ITEM_NAME PROC
     PUSH CX
@@ -927,7 +923,7 @@ PRINT_CUR_ITEM_NAME PROC
 PRINT_CUR_ITEM_NAME ENDP
 
 ; ------------------------------------------------------------
-;  PAD_NAME : copy name at index CX into 20-char paddedName
+;  copy name at index CX into 20-char paddedName
 ; ------------------------------------------------------------
 PAD_NAME PROC
     PUSH AX
@@ -961,7 +957,7 @@ PADN_DONE:
 PAD_NAME ENDP
 
 ; ------------------------------------------------------------
-;  PRINT_PADDED_NAME : print paddedName buffer
+;  print paddedName buffer
 ; ------------------------------------------------------------
 PRINT_PADDED_NAME PROC
     LEA DX, paddedName
@@ -970,11 +966,9 @@ PRINT_PADDED_NAME PROC
 PRINT_PADDED_NAME ENDP
 
 ; ============================================================
-;  MODULE 5 : LOW-LEVEL I/O & FORMATTING UTILITIES
+;                    PRINTING and INPUT
 ; ============================================================
-
-; ------------------------------------------------------------
-;  PRINT_STR : print '$'-terminated string at DX
+;  print '$'-terminated string at DX
 ; ------------------------------------------------------------
 PRINT_STR PROC
     MOV AH, 09H
@@ -983,7 +977,7 @@ PRINT_STR PROC
 PRINT_STR ENDP
 
 ; ------------------------------------------------------------
-;  PRINT_CHAR : print single character in DL
+;  print single character in DL
 ; ------------------------------------------------------------
 PRINT_CHAR PROC
     MOV AH, 02H
@@ -992,7 +986,7 @@ PRINT_CHAR PROC
 PRINT_CHAR ENDP
 
 ; ------------------------------------------------------------
-;  PRINT_SPACES : print CX spaces safely (handles CX = 0)
+;  print CX spaces safely (handles CX = 0)
 ; ------------------------------------------------------------
 PRINT_SPACES PROC
     JCXZ PS_DONE
@@ -1005,7 +999,7 @@ PS_DONE:
 PRINT_SPACES ENDP
 
 ; ------------------------------------------------------------
-;  PRINT_NAME_SI : print '$'-terminated string at SI
+;  print '$'-terminated string at SI
 ; ------------------------------------------------------------
 PRINT_NAME_SI PROC
     PUSH AX
@@ -1027,7 +1021,7 @@ PNS_DONE:
 PRINT_NAME_SI ENDP
 
 ; ------------------------------------------------------------
-;  PRINT_NUM : print unsigned AX in decimal (preserves AX..DX)
+;  print unsigned AX in decimal (preserves AX..DX)
 ; ------------------------------------------------------------
 PRINT_NUM PROC
     PUSH AX
@@ -1056,7 +1050,7 @@ PN_OUT:
 PRINT_NUM ENDP
 
 ; ------------------------------------------------------------
-;  PRINT_NUM_PAD : print AX right-aligned in field width CX
+;  print AX right-aligned in field width CX
 ; ------------------------------------------------------------
 PRINT_NUM_PAD PROC
     PUSH AX
@@ -1096,7 +1090,7 @@ PNP_PRINT:
 PRINT_NUM_PAD ENDP
 
 ; ------------------------------------------------------------
-;  PRINT_NUM_LEFT : print AX left-aligned in field width CX
+;  print AX left-aligned in field width CX
 ; ------------------------------------------------------------
 PRINT_NUM_LEFT PROC
     PUSH AX
@@ -1141,7 +1135,7 @@ PNL_DONE:
 PRINT_NUM_LEFT ENDP
 
 ; ------------------------------------------------------------
-;  READ_NUM : read unsigned decimal into AX (CF=1 if invalid)
+;  read unsigned decimal into AX (CF=1 if invalid)
 ; ------------------------------------------------------------
 READ_NUM PROC
     PUSH BX
@@ -1191,7 +1185,7 @@ RN_EXIT:
 READ_NUM ENDP
 
 ; ------------------------------------------------------------
-;  READ_CHOICE : read single char into AL (CF=1 if length != 1)
+;  read single char into AL (CF=1 if length != 1)
 ; ------------------------------------------------------------
 READ_CHOICE PROC
     MOV BYTE PTR choiceBuf+1, 0
