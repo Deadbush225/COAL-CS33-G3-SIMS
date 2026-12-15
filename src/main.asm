@@ -70,30 +70,30 @@
                  DB '----------------------------------------',0DH,0AH
                  DB '              SALES RECEIPT',0DH,0AH
                  DB '----------------------------------------',0DH,0AH,'$'
-    lblItem      DB 'Item      : $'
-    lblQty       DB 0DH,0AH,'Quantity  : $'
-    lblSub       DB 0DH,0AH,'Subtotal  : $'
+    lblItem      DB         'Item         : $'
+    lblQty       DB 0DH,0AH,'Quantity     : $'
+    lblSub       DB 0DH,0AH,'Subtotal     : $'
     lblDisc      DB 0DH,0AH,'Bulk Discount: $'
-    lblDue       DB 0DH,0AH,'TOTAL DUE : $'
-    lblChange    DB 0DH,0AH,'CHANGE DUE : $'
-    lblCashOut   DB 0DH,0AH,'Cash      : $'
+    lblDue       DB 0DH,0AH,'TOTAL DUE    : $'
+    lblChange    DB 0DH,0AH,'CHANGE DUE   : $'
+    lblCashOut   DB 0DH,0AH,'Cash         : $'
 
     ; inventory / summary headers
     invHdr       DB 0DH,0AH
-                 DB '========================================',0DH,0AH
-                 DB '     CURRENT INVENTORY & STOCK STATUS',0DH,0AH
-                 DB '========================================',0DH,0AH
-                 DB 'CODE  ITEM NAME            PRICE  STOCK  STATUS',0DH,0AH
-                 DB '----------------------------------------',0DH,0AH,'$'
+                 DB '============================================================',0DH,0AH
+                 DB '            CURRENT INVENTORY & STOCK STATUS',0DH,0AH
+                 DB '============================================================',0DH,0AH
+                 DB 'CODE   ITEM NAME            PRICE     STOCK    STATUS',0DH,0AH
+                 DB '------------------------------------------------------------',0DH,0AH,'$'
     lowFlag      DB ' [LOW STOCK]$'
     okFlag       DB ' OK$'
     sumHdr       DB 0DH,0AH
-                 DB '========================================',0DH,0AH
-                 DB '        DAILY SALES SUMMARY REPORT',0DH,0AH
-                 DB '========================================',0DH,0AH
-                 DB 'CODE  ITEM NAME            SOLD   NET REVENUE',0DH,0AH
-                 DB '----------------------------------------',0DH,0AH,'$'
-    lblTotItems  DB 0DH,0AH,'Total Items Sold Today : $'
+                 DB '============================================================',0DH,0AH
+                 DB '                 DAILY SALES SUMMARY REPORT',0DH,0AH
+                 DB '============================================================',0DH,0AH
+                 DB 'CODE   ITEM NAME            UNITS SOLD     NET REVENUE',0DH,0AH
+                 DB '------------------------------------------------------------',0DH,0AH,'$'
+    lblTotItems  DB 0DH,0AH,'Total Items Sold Today    : $'
     lblGrand     DB 0DH,0AH,'GRAND TOTAL DAILY REVENUE : $'
     lblRestockUpd DB '1 = Add Stock, 2 = Update Price: $'
 
@@ -410,7 +410,7 @@ AP_SLOT:
     JA  AP_BADCODE
     ; duplicate check
     CALL FIND_BY_CODE
-    JNC AP_DUP
+    JNC AP_DUP ; FIND_BY_CODE raises the carry flag to 0 if its a duplicate
     JMP AP_CODE_OK
 AP_BADCODE:
     LEA DX, msgBadCode
