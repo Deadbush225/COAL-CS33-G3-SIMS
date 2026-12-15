@@ -91,8 +91,8 @@
                  DB '============================================================',0DH,0AH
                  DB 'CODE   ITEM NAME            PRICE     STOCK    STATUS',0DH,0AH
                  DB '------------------------------------------------------------',0DH,0AH,'$'
-    lowFlag      DB ' [LOW STOCK]$'
-    okFlag       DB ' OK$'
+    lowFlag      DB '[LOW STOCK]$'
+    okFlag       DB 'OK$'
     sumHdr       DB 0DH,0AH
                  DB '============================================================',0DH,0AH
                  DB '                 DAILY SALES SUMMARY REPORT',0DH,0AH
@@ -269,6 +269,50 @@ PNP_PRINT:
     POP AX
     RET
 PRINT_NUM_PAD ENDP
+
+;  PRINT_NUM_LEFT : print AX left-aligned in the field width in CX
+; ============================================================
+PRINT_NUM_LEFT PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH DX
+    PUSH SI
+    PUSH DI
+    MOV SI, AX
+    MOV DI, CX
+    MOV BX, 10
+    XOR CX, CX
+    MOV AX, SI
+PNL_COUNT:
+    XOR DX, DX
+    DIV BX
+    INC CX
+    TEST AX, AX
+    JNZ PNL_COUNT
+    CMP DI, CX
+    JBE PNL_PRINT
+    SUB DI, CX
+    MOV AX, SI
+    CALL PRINT_NUM
+PNL_SPACES:
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    DEC DI
+    JNZ PNL_SPACES
+    JMP PNL_DONE
+PNL_PRINT:
+    MOV AX, SI
+    CALL PRINT_NUM
+PNL_DONE:
+    POP DI
+    POP SI
+    POP DX
+    POP CX
+    POP BX
+    POP AX
+    RET
+PRINT_NUM_LEFT ENDP
 
 ;  READ_NUM : read unsigned decimal from keyboard into AX
 ;  DOS line input supports editing; CF is set for empty or invalid input.
@@ -1002,7 +1046,7 @@ VI_ROW:
     MOV AX, ITEM_PRICE[BX]
     PUSH CX
     MOV CX, 5
-    CALL PRINT_NUM_PAD
+    CALL PRINT_NUM_LEFT
     POP CX
     MOV DL, ' '
     CALL PRINT_CHAR
@@ -1021,7 +1065,7 @@ VI_ROW:
     XOR AH, AH
     PUSH CX
     MOV CX, 5
-    CALL PRINT_NUM_PAD
+    CALL PRINT_NUM_LEFT
     POP CX
     MOV DL, ' '
     CALL PRINT_CHAR
@@ -1091,7 +1135,7 @@ SS_LOOP:
     MOV AX, ITEM_SOLD[BX]
     PUSH CX
     MOV CX, 10
-    CALL PRINT_NUM_PAD
+    CALL PRINT_NUM_LEFT
     POP CX
     MOV DL, ' '
     CALL PRINT_CHAR
@@ -1109,7 +1153,7 @@ SS_LOOP:
     MOV AX, ITEM_REVENUE[BX]
     PUSH CX
     MOV CX, 11
-    CALL PRINT_NUM_PAD
+    CALL PRINT_NUM_LEFT
     POP CX
 
 SS_NEXT:
