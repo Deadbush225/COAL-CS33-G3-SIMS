@@ -8,13 +8,14 @@
 .DATA
     crlf        DB 0DH,0AH,'$'
     sep         DB '========================================',0DH,0AH,'$'
-    sep_long    DB '============================================================',0DH,0AH
+    sep_long    DB '============================================================',0DH,0AH,'$'
 
     sep2        DB '----------------------------------------',0DH,0AH,'$'
     sep2_long   DB '------------------------------------------------------------',0DH,0AH,'$'
 
-    header      DB '========================================',0DH,0AH
-                DB '   8086 SALES & INVENTORY SYSTEM',0DH,0AH
+    header      DB 0DH,0AH
+                DB '========================================',0DH,0AH
+                DB '     8086 SALES & INVENTORY SYSTEM',0DH,0AH
                 DB '========================================',0DH,0AH,'$'
 
     menu        DB ' [1] Add New Product Item',0DH,0AH
@@ -28,15 +29,20 @@
                 
     choiceErr   DB 'Enter only 1-6. Try Again.',0DH,0AH, '$'
 
-    ; data arrays (10 items)
-    ITEM_CODES    DW 10 DUP(0)        ; 16-bit SKU (0 = empty)
-    ITEM_PRICE    DW 10 DUP(0)        ; unit price
-    ITEM_STOCK    DB 10 DUP(0)        ; stock 0..255
-    ITEM_SOLD     DW 10 DUP(0)        ; units sold
-    ITEM_REVENUE  DW 10 DUP(0)        ; net revenue per item
-    ITEM_NAMES    DB 200 DUP('$')     ; 10 x 20 bytes
-    TOTAL_REVENUE DW 0
-    TOTAL_UNITS   DW 0
+    ; Pre-seeded inventory and sales data (10 item slots total)
+    ITEM_CODES    DW 1001, 1002, 1003, 1004, 1005, 5 DUP(0)
+    ITEM_PRICE    DW 120, 75, 250, 45, 300, 5 DUP(0)
+    ITEM_STOCK    DB 25, 10, 5, 50, 12, 5 DUP(0)
+    ITEM_SOLD     DW 8, 12, 3, 20, 4, 5 DUP(0)
+    ITEM_REVENUE  DW 960, 900, 750, 900, 1100, 5 DUP(0)
+    ITEM_NAMES    DB 'Rice','$',15 DUP('$')
+                  DB 'Wheat Flour','$',8 DUP('$')
+                  DB 'Cooking Oil','$',8 DUP('$')
+                  DB 'Sugar','$',14 DUP('$')
+                  DB 'Coffee Beans','$',7 DUP('$')
+                  DB 100 DUP('$')
+    TOTAL_REVENUE DW 4610
+    TOTAL_UNITS   DW 47
 
     ; prompts
     pCode        DB 0DH,0AH,'Enter Product Code (100-9999): $'
@@ -1182,6 +1188,7 @@ SS_NEXT:
     LEA DX, crlf
     CALL PRINT_STR
     LEA DX, sep_long
+    CALL PRINT_STR
     RET
 SALES_SUMMARY ENDP
 
