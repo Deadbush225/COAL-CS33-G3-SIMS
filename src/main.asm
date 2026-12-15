@@ -21,7 +21,7 @@
                 DB ' [5] View Daily Sales Summary',0DH,0AH
                 DB ' [6] Exit Program',0DH,0AH
                 DB '----------------------------------------',0DH,0AH
-                DB 'Select option (1-6) and press Enter: $'
+                DB 'Enter Choice: $'
                 
     choiceErr   DB 'Enter only 1-6. Try Again.',0DH,0AH, '$'
 
@@ -109,7 +109,7 @@
     ; scratch / buffers
     nameBuf      DB 21, 0, 21 DUP('$')   ; buffered input for name
     choiceBuf    DB 2, 0, 3 DUP(0)
-    numInvalid   DB 0
+    numBuf       DB 7, 0, 7 DUP(0)
     tmpWord      DW 0
     codeVal      DW 0
     curIdx       DW 0
@@ -120,7 +120,7 @@
     cashVal      DW 0
     changeVal    DW 0
     itemRevTmp   DW 0
-    paddedName   DB 21 DUP(' ')          ; padded name buffer for tabular output
+    paddedName   DB 20 DUP(' ')          ; padded name buffer for tabular output
     paddedNameEnd DB '$'
 
 ; ============================================================
@@ -135,8 +135,8 @@ MENU_LOOP:
     LEA DX, menu
     CALL PRINT_STR
 
-    CALL READ_CHOICE
-    JC DO_MENU
+    MOV AH, 01H
+    INT 21H
     MOV BL, AL
 
     LEA DX, crlf
@@ -231,60 +231,89 @@ PN_OUT:
     RET
 PRINT_NUM ENDP
 
+;  PRINT_NUM_PAD : print AX right-aligned in the field width in CX
+; ============================================================
+PRINT_NUM_PAD PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH DX
+    PUSH SI
+    PUSH DI
+    MOV SI, AX
+    MOV DI, CX
+    MOV BX, 10
+    XOR CX, CX
+    MOV AX, SI
+PNP_COUNT:
+    XOR DX, DX
+    DIV BX
+    INC CX
+    TEST AX, AX
+    JNZ PNP_COUNT
+    SUB DI, CX
+    JBE PNP_PRINT
+PNP_SPACES:
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    DEC DI
+    JNZ PNP_SPACES
+PNP_PRINT:
+    MOV AX, SI
+    CALL PRINT_NUM
+    POP DI
+    POP SI
+    POP DX
+    POP CX
+    POP BX
+    POP AX
+    RET
+PRINT_NUM_PAD ENDP
+
 ;  READ_NUM : read unsigned decimal from keyboard into AX
-;  Enter terminates. CF is set for empty, invalid, or oversized input.
+;  DOS line input supports editing; CF is set for empty or invalid input.
 ; ============================================================
 READ_NUM PROC
     PUSH BX
     PUSH CX
     PUSH DX
+    PUSH SI
     PUSH DI
-    MOV WORD PTR tmpWord, 0
-    MOV BYTE PTR numInvalid, 0
-    XOR CX, CX
-RN_LOOP:
-    MOV AH, 01H
+    MOV BYTE PTR numBuf+1, 0
+    LEA DX, numBuf
+    MOV AH, 0AH
     INT 21H
-    CMP AL, 0DH
-    JE  RN_DONE
-    CMP AL, '0'
-JB  RN_BAD_CHAR
-    CMP AL, '9'
-JA  RN_BAD_CHAR
-CMP CX, 5
-JAE RN_BAD_CHAR
-
-    SUB AL, '0'
-XOR AH, AH
-MOV DI, AX
-MOV AX, tmpWord
-MOV BX, 10
-MUL BX
-OR  DX, DX
-JNZ RN_BAD_CHAR
-ADD AX, DI
-JC  RN_BAD_CHAR
-    MOV tmpWord, AX
-    INC CX
-JMP RN_LOOP
-RN_BAD_CHAR:
-MOV BYTE PTR numInvalid, 1
-JMP RN_LOOP
-RN_DONE:
-CMP CX, 0
-JNE RN_RETURN_VALUE
-MOV BYTE PTR numInvalid, 1
-RN_RETURN_VALUE:
-    MOV AX, tmpWord
-    MOV WORD PTR tmpWord, 0
-CMP BYTE PTR numInvalid, 0
-JNE RN_INVALID
-CLC
-JMP RN_EXIT
+    MOV CL, numBuf+1
+    XOR CH, CH
+    JCXZ RN_INVALID
+    CMP CX, 5
+    JA  RN_INVALID
+    XOR AX, AX
+    LEA SI, numBuf+2
+RN_PARSE:
+    MOV BL, [SI]
+    CMP BL, '0'
+    JB  RN_INVALID
+    CMP BL, '9'
+    JA  RN_INVALID
+    SUB BL, '0'
+    XOR BH, BH
+    MOV DI, BX
+    MOV BX, 10
+    MUL BX
+    OR  DX, DX
+    JNZ RN_INVALID
+    ADD AX, DI
+    JC  RN_INVALID
+    INC SI
+    LOOP RN_PARSE
+    CLC
+    JMP RN_EXIT
 RN_INVALID:
-STC
+    STC
 RN_EXIT:
-POP DI
+    POP DI
+    POP SI
     POP DX
     POP CX
     POP BX
@@ -943,10 +972,17 @@ VI_LOOP:
     SHL BX, 1
     MOV AX, ITEM_CODES[BX]
     TEST AX, AX
-    JZ  VI_NEXT
+    JNZ VI_ROW
+    JMP VI_NEXT
+VI_ROW:
 
     ; code
-    CALL PRINT_NUM
+    PUSH CX
+    MOV CX, 4
+    CALL PRINT_NUM_PAD
+    POP CX
+    MOV DL, ' '
+    CALL PRINT_CHAR
     MOV DL, ' '
     CALL PRINT_CHAR
     MOV DL, ' '
@@ -957,12 +993,23 @@ VI_LOOP:
     CALL PAD_NAME
     CALL PRINT_PADDED_NAME
     POP CX
+    MOV DL, ' '
+    CALL PRINT_CHAR
 
     ; price
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_PRICE[BX]
-    CALL PRINT_NUM
+    PUSH CX
+    MOV CX, 5
+    CALL PRINT_NUM_PAD
+    POP CX
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    MOV DL, ' '
+    CALL PRINT_CHAR
     MOV DL, ' '
     CALL PRINT_CHAR
     MOV DL, ' '
@@ -972,7 +1019,18 @@ VI_LOOP:
     MOV BX, CX
     MOV AL, ITEM_STOCK[BX]
     XOR AH, AH
-    CALL PRINT_NUM
+    PUSH CX
+    MOV CX, 5
+    CALL PRINT_NUM_PAD
+    POP CX
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    MOV DL, ' '
+    CALL PRINT_CHAR
 
     ; status
     MOV BX, CX
@@ -990,7 +1048,9 @@ VI_NEXT:
     CALL PRINT_STR
     INC CX
     CMP CX, 10
-    JB  VI_LOOP
+    JAE VI_DONE
+    JMP VI_LOOP
+VI_DONE:
     RET
 VIEW_INVENTORY ENDP
 
@@ -1008,7 +1068,12 @@ SS_LOOP:
     TEST AX, AX
     JZ  SS_NEXT
 
-    CALL PRINT_NUM
+    PUSH CX
+    MOV CX, 4
+    CALL PRINT_NUM_PAD
+    POP CX
+    MOV DL, ' '
+    CALL PRINT_CHAR
     MOV DL, ' '
     CALL PRINT_CHAR
     MOV DL, ' '
@@ -1018,11 +1083,22 @@ SS_LOOP:
     CALL PAD_NAME
     CALL PRINT_PADDED_NAME
     POP CX
+    MOV DL, ' '
+    CALL PRINT_CHAR
 
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_SOLD[BX]
-    CALL PRINT_NUM
+    PUSH CX
+    MOV CX, 10
+    CALL PRINT_NUM_PAD
+    POP CX
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    MOV DL, ' '
+    CALL PRINT_CHAR
+    MOV DL, ' '
+    CALL PRINT_CHAR
     MOV DL, ' '
     CALL PRINT_CHAR
     MOV DL, ' '
@@ -1031,7 +1107,10 @@ SS_LOOP:
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_REVENUE[BX]
-    CALL PRINT_NUM
+    PUSH CX
+    MOV CX, 11
+    CALL PRINT_NUM_PAD
+    POP CX
 
 SS_NEXT:
     LEA DX, crlf
