@@ -1021,28 +1021,23 @@ VIEW_INVENTORY PROC
     LEA DX, invHdr
     CALL PRINT_STR
     XOR CX, CX
+
 VI_LOOP:
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_CODES[BX]
     TEST AX, AX
-    JNZ VI_ROW
-    JMP VI_NEXT
-VI_ROW:
+    JZ  VI_SKIP                 ; skip empty row (no newline printed)
 
-    ; code
+    ; code + 3 spaces
     PUSH CX
     MOV CX, 4
     CALL PRINT_NUM_PAD
+    MOV CX, 3
+    CALL PRINT_SPACES
     POP CX
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
 
-    ; name (padded 20)
+    ; name (padded 20) + 1 space
     PUSH CX
     CALL PAD_NAME
     CALL PRINT_PADDED_NAME
@@ -1050,65 +1045,57 @@ VI_ROW:
     MOV DL, ' '
     CALL PRINT_CHAR
 
-    ; price
+    ; price + 5 spaces
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_PRICE[BX]
     PUSH CX
     MOV CX, 5
     CALL PRINT_NUM_LEFT
+    MOV CX, 5
+    CALL PRINT_SPACES
     POP CX
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
 
-    ; stock
+    ; stock + 4 spaces
     MOV BX, CX
     MOV AL, ITEM_STOCK[BX]
     XOR AH, AH
     PUSH CX
     MOV CX, 5
     CALL PRINT_NUM_LEFT
+    MOV CX, 4
+    CALL PRINT_SPACES
     POP CX
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
 
-    ; status
+    ; status + newline
     MOV BX, CX
-    MOV AL, ITEM_STOCK[BX]
-    CMP AL, 5
-    JA  VI_OK
     LEA DX, lowFlag
-    CALL PRINT_STR
-    JMP VI_NEXT
-VI_OK:
+    CMP ITEM_STOCK[BX], 5
+    JBE VI_STATUS
     LEA DX, okFlag
+VI_STATUS:
     CALL PRINT_STR
-VI_NEXT:
     LEA DX, crlf
     CALL PRINT_STR
+
+VI_SKIP:
     INC CX
     CMP CX, 10
-    JAE VI_DONE
-    JMP VI_LOOP
-VI_DONE:
+    JB  VI_LOOP
+
     LEA DX, sep_long
     CALL PRINT_STR
     RET
 VIEW_INVENTORY ENDP
+
+; Prints CX spaces (assumes PRINT_CHAR preserves CX)
+PRINT_SPACES PROC
+    MOV DL, ' '
+PS_LOOP:
+    CALL PRINT_CHAR
+    LOOP PS_LOOP
+    RET
+PRINT_SPACES ENDP
 
 ; ============================================================
 ;  SALES_SUMMARY
@@ -1117,24 +1104,23 @@ SALES_SUMMARY PROC
     LEA DX, sumHdr
     CALL PRINT_STR
     XOR CX, CX
+
 SS_LOOP:
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_CODES[BX]
     TEST AX, AX
-    JZ  SS_NEXT
+    JZ  SS_SKIP                 ; skip empty row (no newline printed)
 
+    ; code + 3 spaces
     PUSH CX
     MOV CX, 4
     CALL PRINT_NUM_PAD
+    MOV CX, 3
+    CALL PRINT_SPACES
     POP CX
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
 
+    ; name (padded 20) + 1 space
     PUSH CX
     CALL PAD_NAME
     CALL PRINT_PADDED_NAME
@@ -1142,24 +1128,18 @@ SS_LOOP:
     MOV DL, ' '
     CALL PRINT_CHAR
 
+    ; units sold + 5 spaces
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_SOLD[BX]
     PUSH CX
     MOV CX, 10
     CALL PRINT_NUM_LEFT
+    MOV CX, 5
+    CALL PRINT_SPACES
     POP CX
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
-    MOV DL, ' '
-    CALL PRINT_CHAR
 
+    ; revenue + newline
     MOV BX, CX
     SHL BX, 1
     MOV AX, ITEM_REVENUE[BX]
@@ -1167,10 +1147,10 @@ SS_LOOP:
     MOV CX, 11
     CALL PRINT_NUM_LEFT
     POP CX
-
-SS_NEXT:
     LEA DX, crlf
     CALL PRINT_STR
+
+SS_SKIP:
     INC CX
     CMP CX, 10
     JB  SS_LOOP
