@@ -204,7 +204,8 @@ DO_MENU:
     JMP MENU_LOOP
 
 DO_EXIT:
-    ; DOS service 4Ch exits the program. Control does not return.
+    ; DOS service 4Ch exits with status 0. Control does not return.
+    XOR AL, AL
     MOV AH, 4CH
     INT 21H
 MAIN ENDP
