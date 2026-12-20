@@ -47,9 +47,9 @@ units per product.
 
 ## Starting data
 
-The program starts with five sample products and existing daily sales totals.
+The program starts with an empty inventory and zero daily sales totals.
 Changes are held in memory only: exiting and launching the program again
-restores the original sample data.
+restores the empty starting state.
 
 ## Project files
 

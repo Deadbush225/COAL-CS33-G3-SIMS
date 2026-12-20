@@ -33,23 +33,18 @@
 
     choiceErr     DB 'Enter only 1-6. Try Again.',0DH,0AH,'$'
 
-    ; Pre-seeded inventory and sales data (10 item slots total).
+    ; Empty inventory and sales data (10 item slots total).
     ; ITEM_CODES, ITEM_PRICE, ITEM_SOLD, and ITEM_REVENUE are parallel word arrays.
     ; Their byte offset is i*2. ITEM_STOCK uses offset i. Each name occupies a
     ; fixed 20-byte '$'-terminated slot at ITEM_NAMES + i*20.
-    ITEM_CODES    DW 1001, 1002, 1003, 1004, 1005, 5 DUP(0)
-    ITEM_PRICE    DW 120, 75, 250, 45, 300, 5 DUP(0)
-    ITEM_STOCK    DB 25, 10, 5, 50, 12, 5 DUP(0)
-    ITEM_SOLD     DW 8, 12, 3, 20, 4, 5 DUP(0)
-    ITEM_REVENUE  DW 960, 900, 750, 900, 1100, 5 DUP(0)
-    ITEM_NAMES    DB 'Rice','$',15 DUP('$')
-                  DB 'Wheat Flour','$',8 DUP('$')
-                  DB 'Cooking Oil','$',8 DUP('$')
-                  DB 'Sugar','$',14 DUP('$')
-                  DB 'Coffee Beans','$',7 DUP('$')
-                  DB 100 DUP('$')
-    TOTAL_REVENUE DW 4610
-    TOTAL_UNITS   DW 47
+    ITEM_CODES    DW 10 DUP(0)
+    ITEM_PRICE    DW 10 DUP(0)
+    ITEM_STOCK    DB 10 DUP(0)
+    ITEM_SOLD     DW 10 DUP(0)
+    ITEM_REVENUE  DW 10 DUP(0)
+    ITEM_NAMES    DB 200 DUP('$')
+    TOTAL_REVENUE DW 0
+    TOTAL_UNITS   DW 0
 
     ; Prompts
     pCode         DB 0DH,0AH,'Enter Product Code (100-9999): $'
